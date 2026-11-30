@@ -1,0 +1,1133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Quantum Magic Box Monopoly Wars</title>
+<style>
+  /* ============ THEME ============ */
+  :root {
+    --bg: #0a0e1a;
+    --bg-panel: #0d1322;
+    --bg-card: #10182b;
+    --bg-inset: #070b14;
+    --line: #1b2540;
+    --line-soft: #16203a;
+    --cyan: #00f0ff;
+    --cyan-dim: rgba(0, 240, 255, 0.35);
+    --amber: #ffb800;
+    --amber-dim: rgba(255, 184, 0, 0.35);
+    --magenta: #ff2fd0;
+    --green: #2eff8b;
+    --gray: #8894ad;
+    --text: #cfe3f5;
+    --text-dim: #6b7a99;
+    --blue: #1f6feb;
+    --white-btn: #f2f6ff;
+    --radius: 6px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    height: 100%;
+  }
+
+  body {
+    background:
+      radial-gradient(1200px 600px at 15% -10%, rgba(0, 240, 255, 0.06), transparent 60%),
+      radial-gradient(900px 500px at 110% 110%, rgba(255, 184, 0, 0.05), transparent 60%),
+      var(--bg);
+    color: var(--text);
+    font-family: "JetBrains Mono", "SFMono-Regular", "Cascadia Code", Consolas, "Courier New", monospace;
+    font-size: 13px;
+    letter-spacing: 0.02em;
+    padding: 14px;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* ============ SHELL ============ */
+  .app {
+    max-width: 1500px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-height: calc(100vh - 28px);
+  }
+
+  /* ---- top bar ---- */
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    background: linear-gradient(180deg, #0e1526 0%, #0b1120 100%);
+    border: 1px solid var(--line);
+    border-left: 3px solid var(--cyan);
+    border-radius: var(--radius);
+    padding: 10px 16px;
+    box-shadow: 0 0 22px rgba(0, 240, 255, 0.08);
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+  }
+  .brand-mark {
+    width: 30px;
+    height: 30px;
+    flex: none;
+    border: 1px solid var(--cyan);
+    border-radius: 4px;
+    display: grid;
+    place-items: center;
+    color: var(--cyan);
+    font-size: 15px;
+    box-shadow: inset 0 0 12px rgba(0, 240, 255, 0.25), 0 0 10px rgba(0, 240, 255, 0.2);
+  }
+  .brand h1 {
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    color: #eaf7ff;
+    white-space: nowrap;
+  }
+  .brand h1 .accent { color: var(--cyan); }
+  .brand h1 .amber { color: var(--amber); }
+  .brand .sub {
+    font-size: 10px;
+    color: var(--text-dim);
+    letter-spacing: 0.24em;
+    margin-top: 2px;
+  }
+  .topbar .telemetry {
+    display: flex;
+    gap: 18px;
+    font-size: 11px;
+    color: var(--text-dim);
+    white-space: nowrap;
+  }
+  .topbar .telemetry b { color: var(--amber); font-weight: 600; }
+  .pulse {
+    display: inline-block;
+    width: 7px; height: 7px;
+    border-radius: 50%;
+    background: var(--green);
+    box-shadow: 0 0 8px var(--green);
+    animation: pulse 1.4s ease-in-out infinite;
+    margin-right: 6px;
+  }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.25} }
+
+  /* ---- main grid ---- */
+  .grid {
+    display: grid;
+    grid-template-columns: 25% 50% 25%;
+    gap: 12px;
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+
+  .col { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+
+  /* ============ PANELS ============ */
+  .panel {
+    background: linear-gradient(180deg, var(--bg-panel) 0%, #0b1020 100%);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    overflow: hidden;
+  }
+  .panel-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 9px 12px;
+    background: #0b1223;
+    border-bottom: 1px solid var(--line);
+    flex: none;
+  }
+  .panel-head .title {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.2em;
+    color: var(--cyan);
+    text-shadow: 0 0 10px rgba(0, 240, 255, 0.4);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .panel-head .title.amber { color: var(--amber); text-shadow: 0 0 10px rgba(255,184,0,.35); }
+  .panel-head .meta {
+    font-size: 10px;
+    color: var(--text-dim);
+    letter-spacing: 0.1em;
+  }
+  .panel-body { padding: 12px; min-height: 0; flex: 1 1 auto; }
+
+  /* ============ LEFT: ACTIVE BOXES ============ */
+  .boxes { display: flex; flex-direction: column; gap: 10px; overflow-y: auto; }
+  .box-card {
+    background: var(--bg-card);
+    border: 1px solid var(--line-soft);
+    border-left: 3px solid var(--gray);
+    border-radius: 5px;
+    padding: 10px 11px;
+    transition: border-color .15s, box-shadow .15s, transform .15s;
+    cursor: pointer;
+  }
+  .box-card:hover {
+    transform: translateX(2px);
+    box-shadow: 0 0 14px rgba(0, 240, 255, 0.12);
+  }
+  .box-card .row1 {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+  .box-id {
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    color: #e8f6ff;
+  }
+  .box-card .row2 {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .dept-tag {
+    font-size: 9.5px;
+    letter-spacing: 0.14em;
+    padding: 3px 7px;
+    border-radius: 3px;
+    border: 1px solid;
+    background: rgba(255,255,255,0.03);
+  }
+  .dept-Q-FIN { color: var(--amber); border-color: rgba(255,184,0,.5); }
+  .dept-Q-COM { color: var(--cyan);   border-color: rgba(0,240,255,.45); }
+  .dept-Q-SNS { color: var(--green);  border-color: rgba(46,255,139,.45); }
+
+  .state-badge {
+    font-size: 9.5px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    padding: 3px 8px;
+    border-radius: 3px;
+    border: 1px solid;
+  }
+  .st-SUPERPOSED { color: var(--cyan);    border-color: rgba(0,240,255,.6);   background: rgba(0,240,255,.09);  box-shadow: 0 0 10px rgba(0,240,255,.18); }
+  .st-ENTANGLED  { color: var(--magenta); border-color: rgba(255,47,208,.6);  background: rgba(255,47,208,.09); box-shadow: 0 0 10px rgba(255,47,208,.18); }
+  .st-CLASSICAL  { color: var(--gray);    border-color: rgba(136,148,173,.5); background: rgba(136,148,173,.10); }
+  .st-MEASURED   { color: var(--green);   border-color: rgba(46,255,139,.6);  background: rgba(46,255,139,.09); box-shadow: 0 0 10px rgba(46,255,139,.15); }
+
+  .box-card[data-state="SUPERPOSED"] { border-left-color: var(--cyan); }
+  .box-card[data-state="ENTANGLED"]  { border-left-color: var(--magenta); }
+  .box-card[data-state="CLASSICAL"]  { border-left-color: var(--gray); }
+  .box-card[data-state="MEASURED"]   { border-left-color: var(--green); }
+
+  .box-card .psi {
+    font-size: 10px;
+    color: var(--text-dim);
+    margin-top: 7px;
+    letter-spacing: 0.06em;
+  }
+  .box-card .psi .v { color: var(--cyan-dim); }
+
+  /* ============ CENTER: SENSING WIRE ============ */
+  .wire {
+    flex: 1 1 auto;
+    min-height: 150px;
+    overflow-y: auto;
+    background: var(--bg-inset);
+    border: 1px solid var(--line-soft);
+    border-radius: 4px;
+    padding: 8px 10px;
+    font-size: 11.5px;
+    line-height: 1.65;
+  }
+  .wire .ln { display: flex; gap: 8px; white-space: pre-wrap; }
+  .wire .ts { color: #47566f; flex: none; }
+  .wire .msg { color: #a9c0da; }
+  .wire .tag { font-weight: 700; }
+  .t-cyan { color: var(--cyan); }
+  .t-amber { color: var(--amber); }
+  .t-green { color: var(--green); }
+  .t-magenta { color: var(--magenta); }
+  .t-dim { color: var(--text-dim); }
+  .wire::-webkit-scrollbar, .boxes::-webkit-scrollbar, .scroll::-webkit-scrollbar { width: 8px; height: 8px; }
+  .wire::-webkit-scrollbar-thumb, .boxes::-webkit-scrollbar-thumb, .scroll::-webkit-scrollbar-thumb {
+    background: #1e2b4d; border-radius: 4px;
+  }
+  .wire::-webkit-scrollbar-track, .boxes::-webkit-scrollbar-track { background: transparent; }
+
+  /* ============ CENTER: CHART ============ */
+  .chart-wrap { position: relative; flex: 1 1 auto; min-height: 190px; }
+  #qchart { display: block; width: 100%; height: 100%; border-radius: 4px; }
+  .chart-legend {
+    position: absolute;
+    top: 8px; left: 10px;
+    display: flex;
+    gap: 14px;
+    font-size: 10px;
+    color: var(--text-dim);
+    letter-spacing: 0.1em;
+    pointer-events: none;
+  }
+  .chart-legend i {
+    display: inline-block; width: 16px; height: 2px;
+    vertical-align: middle; margin-right: 5px;
+  }
+  .lg-cyan { background: var(--cyan); box-shadow: 0 0 6px var(--cyan); }
+  .lg-amber { background: var(--amber); }
+  .chart-value {
+    position: absolute;
+    top: 8px; right: 12px;
+    text-align: right;
+    pointer-events: none;
+  }
+  .chart-value .num { font-size: 20px; font-weight: 700; color: var(--cyan); text-shadow: 0 0 12px rgba(0,240,255,.5); }
+  .chart-value .delta { font-size: 10.5px; color: var(--green); }
+
+  /* ============ RIGHT: POSITIONS ============ */
+  .pos-list { display: flex; flex-direction: column; gap: 10px; }
+  .pos-row {
+    background: var(--bg-card);
+    border: 1px solid var(--line-soft);
+    border-radius: 5px;
+    padding: 10px 11px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .pos-left { display: flex; flex-direction: column; gap: 3px; }
+  .pos-dept { font-size: 12.5px; font-weight: 700; letter-spacing: 0.12em; }
+  .pos-role { font-size: 9.5px; color: var(--text-dim); letter-spacing: 0.1em; }
+  .pos-right { text-align: right; }
+  .pos-count { font-size: 20px; font-weight: 700; line-height: 1; }
+  .pos-unit { font-size: 9px; color: var(--text-dim); letter-spacing: 0.14em; margin-top: 3px; }
+  .c-Q-FIN { color: var(--amber); }
+  .c-Q-COM { color: var(--cyan); }
+  .c-Q-SNS { color: var(--green); }
+  .pos-total {
+    margin-top: 10px;
+    display: flex;
+    justify-content: space-between;
+    font-size: 10.5px;
+    color: var(--text-dim);
+    letter-spacing: 0.1em;
+    padding-top: 9px;
+    border-top: 1px dashed var(--line);
+  }
+  .pos-total b { color: var(--text); }
+
+  /* ============ RIGHT: ARGUS AI ============ */
+  .argus { display: flex; flex-direction: column; gap: 11px; }
+  .argus-head { display: flex; align-items: center; gap: 10px; }
+  .argus-avatar {
+    width: 38px; height: 38px; flex: none;
+    border: 1px solid var(--amber);
+    border-radius: 50%;
+    display: grid; place-items: center;
+    color: var(--amber);
+    font-size: 15px; font-weight: 700;
+    box-shadow: inset 0 0 14px rgba(255,184,0,.25), 0 0 12px rgba(255,184,0,.25);
+  }
+  .argus-name { font-size: 13px; font-weight: 700; letter-spacing: 0.14em; color: var(--amber); }
+  .argus-sub { font-size: 9.5px; color: var(--text-dim); letter-spacing: 0.12em; margin-top: 3px; }
+  .argus-quote {
+    background: var(--bg-inset);
+    border: 1px solid var(--line-soft);
+    border-left: 2px solid var(--amber);
+    border-radius: 4px;
+    padding: 8px 10px;
+    font-size: 10.5px;
+    line-height: 1.55;
+    color: #b9c9e0;
+    font-style: italic;
+  }
+  .share-label {
+    display: flex; justify-content: space-between;
+    font-size: 10px; letter-spacing: 0.12em; color: var(--text-dim);
+    margin-bottom: 6px;
+  }
+  .share-label b { color: var(--amber); }
+  .bar {
+    height: 12px;
+    background: var(--bg-inset);
+    border: 1px solid var(--line-soft);
+    border-radius: 3px;
+    overflow: hidden;
+    position: relative;
+  }
+  .bar-fill {
+    height: 100%;
+    background: repeating-linear-gradient(45deg, var(--amber) 0 6px, #e0a300 6px 12px);
+    box-shadow: 0 0 12px rgba(255,184,0,.5);
+    transition: width .6s cubic-bezier(.4,0,.2,1);
+  }
+  .bar-fill.you {
+    background: repeating-linear-gradient(45deg, var(--cyan) 0 6px, #00b8c6 6px 12px);
+    box-shadow: 0 0 12px rgba(0,240,255,.45);
+  }
+  .share-split { display: flex; justify-content: space-between; font-size: 9.5px; color: var(--text-dim); margin-top: 6px; letter-spacing: .08em; }
+  .share-split .you { color: var(--cyan); }
+  .share-split .rival { color: var(--amber); }
+
+  /* ============ EXCHANGE ============ */
+  .exchange {
+    background: linear-gradient(180deg, #0e1526 0%, #0b1120 100%);
+    border: 1px solid var(--line);
+    border-top: 2px solid var(--amber);
+    border-radius: var(--radius);
+    padding: 13px 16px;
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    flex-wrap: wrap;
+    box-shadow: 0 0 26px rgba(255, 184, 0, 0.07);
+    flex: none;
+  }
+  .ex-title {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.22em;
+    color: var(--amber);
+    text-shadow: 0 0 10px rgba(255,184,0,.35);
+    display: flex; flex-direction: column; gap: 4px;
+    padding-right: 18px;
+    border-right: 1px solid var(--line);
+  }
+  .ex-title small { color: var(--text-dim); font-size: 9px; letter-spacing: 0.16em; font-weight: 400; }
+
+  .field { display: flex; flex-direction: column; gap: 6px; }
+  .field label {
+    font-size: 9.5px;
+    letter-spacing: 0.18em;
+    color: var(--text-dim);
+  }
+  .field input {
+    width: 116px;
+    background: var(--bg-inset);
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    color: var(--cyan);
+    font-family: inherit;
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    padding: 9px 11px;
+    text-align: center;
+    outline: none;
+    transition: border-color .15s, box-shadow .15s;
+  }
+  .field input:focus {
+    border-color: var(--cyan);
+    box-shadow: 0 0 0 2px rgba(0,240,255,.14), 0 0 14px rgba(0,240,255,.25);
+  }
+  .range-sep { color: var(--text-dim); font-size: 15px; align-self: flex-end; padding-bottom: 8px; }
+
+  .stake {
+    display: flex; flex-direction: column; gap: 6px;
+    padding: 0 18px;
+    border-left: 1px solid var(--line);
+    border-right: 1px solid var(--line);
+    min-width: 172px;
+  }
+  .stake .lbl { font-size: 9.5px; letter-spacing: 0.18em; color: var(--text-dim); }
+  .stake .val {
+    font-size: 24px; font-weight: 700; color: var(--amber);
+    letter-spacing: 0.04em; line-height: 1;
+    text-shadow: 0 0 14px rgba(255,184,0,.4);
+  }
+  .stake .val .cur { font-size: 13px; color: var(--text-dim); margin-right: 3px; }
+  .stake .sub { font-size: 9.5px; color: var(--text-dim); letter-spacing: .1em; }
+
+  .actions { display: flex; gap: 12px; margin-left: auto; flex-wrap: wrap; }
+  .btn {
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    padding: 13px 22px;
+    border-radius: 4px;
+    border: 1px solid transparent;
+    cursor: pointer;
+    transition: transform .1s, box-shadow .15s, filter .15s;
+    white-space: nowrap;
+  }
+  .btn:active { transform: translateY(1px); }
+  .btn-bid {
+    background: linear-gradient(180deg, #2b7cf5 0%, var(--blue) 100%);
+    border-color: #4a90ff;
+    color: #eaf3ff;
+    box-shadow: 0 0 16px rgba(31,111,235,.45);
+  }
+  .btn-bid:hover { filter: brightness(1.12); box-shadow: 0 0 22px rgba(31,111,235,.65); }
+  .btn-offer {
+    background: var(--white-btn);
+    border-color: #ffffff;
+    color: #0a0e1a;
+    box-shadow: 0 0 16px rgba(242,246,255,.22);
+  }
+  .btn-offer:hover { filter: brightness(0.94); box-shadow: 0 0 22px rgba(242,246,255,.4); }
+  .btn small { display: block; font-size: 8.5px; letter-spacing: 0.1em; font-weight: 400; opacity: .78; margin-top: 3px; }
+
+  /* status strip */
+  .statusbar {
+    display: flex;
+    justify-content: space-between;
+    gap: 14px;
+    font-size: 10px;
+    color: var(--text-dim);
+    letter-spacing: 0.1em;
+    padding: 0 4px;
+    flex: none;
+  }
+  .statusbar .blink { color: var(--cyan); }
+
+  @media (max-width: 1100px) {
+    .grid { grid-template-columns: 1fr; }
+    .col { min-height: auto; }
+    .exchange { gap: 14px; }
+    .actions { margin-left: 0; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- ============ TOP BAR ============ -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark">&#9678;</div>
+      <div>
+        <h1><span class="accent">QUANTUM</span> MAGIC BOX <span class="amber">MONOPOLY WARS</span></h1>
+        <div class="sub">AMPLIFYME &middot; SIMULATION TERMINAL v2.077</div>
+      </div>
+    </div>
+    <div class="telemetry">
+      <span><span class="pulse"></span>LINK STABLE</span>
+      <span>COHERENCE <b id="tm-coh">98.2%</b></span>
+      <span>LATENCY <b id="tm-lat">11ms</b></span>
+      <span>SESSION <b id="tm-clock">--:--:--</b></span>
+    </div>
+  </header>
+
+  <!-- ============ MAIN GRID ============ -->
+  <div class="grid">
+
+    <!-- ---------- LEFT COLUMN ---------- -->
+    <section class="col">
+      <div class="panel" style="flex:1 1 auto;">
+        <div class="panel-head">
+          <span class="title">&#9632; ACTIVE BOXES</span>
+          <span class="meta" id="box-count">4 UNITS</span>
+        </div>
+        <div class="panel-body">
+          <div class="boxes" id="box-list"><!-- injected by JS --></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ---------- CENTER COLUMN ---------- -->
+    <section class="col">
+      <div class="panel" style="flex:1 1 auto;">
+        <div class="panel-head">
+          <span class="title">&#8767; SENSING WIRE</span>
+          <span class="meta">STREAM &middot; LIVE</span>
+        </div>
+        <div class="panel-body" style="display:flex;flex-direction:column;">
+          <div class="wire" id="wire"><!-- injected by JS --></div>
+        </div>
+      </div>
+
+      <div class="panel" style="flex:1 1 auto;">
+        <div class="panel-head">
+          <span class="title amber">&#9600; Q-INDEX 2077</span>
+          <span class="meta">CANVAS FEED</span>
+        </div>
+        <div class="panel-body" style="display:flex;flex-direction:column;">
+          <div class="chart-wrap">
+            <canvas id="qchart"></canvas>
+            <div class="chart-legend">
+              <span><i class="lg-cyan"></i>Q-INDEX</span>
+              <span><i class="lg-amber"></i>ENTROPY BAND</span>
+            </div>
+            <div class="chart-value">
+              <div class="num" id="cv-num">2077.4</div>
+              <div class="delta" id="cv-delta">&#9650; +12.6 (0.61%)</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ---------- RIGHT COLUMN ---------- -->
+    <section class="col">
+      <div class="panel">
+        <div class="panel-head">
+          <span class="title">&#9638; POSITIONS</span>
+          <span class="meta">DEPARTMENTS</span>
+        </div>
+        <div class="panel-body">
+          <div class="pos-list">
+            <div class="pos-row">
+              <div class="pos-left">
+                <span class="pos-dept c-Q-FIN">Q-FIN</span>
+                <span class="pos-role">QUANT FINANCE</span>
+              </div>
+              <div class="pos-right">
+                <div class="pos-count c-Q-FIN" id="cnt-Q-FIN">2</div>
+                <div class="pos-unit">BOXES</div>
+              </div>
+            </div>
+            <div class="pos-row">
+              <div class="pos-left">
+                <span class="pos-dept c-Q-COM">Q-COM</span>
+                <span class="pos-role">QUANT COMMS</span>
+              </div>
+              <div class="pos-right">
+                <div class="pos-count c-Q-COM" id="cnt-Q-COM">1</div>
+                <div class="pos-unit">BOXES</div>
+              </div>
+            </div>
+            <div class="pos-row">
+              <div class="pos-left">
+                <span class="pos-dept c-Q-SNS">Q-SNS</span>
+                <span class="pos-role">QUANT SENSING</span>
+              </div>
+              <div class="pos-right">
+                <div class="pos-count c-Q-SNS" id="cnt-Q-SNS">1</div>
+                <div class="pos-unit">BOXES</div>
+              </div>
+            </div>
+          </div>
+          <div class="pos-total">
+            <span>TOTAL DEPLOYED</span>
+            <span><b id="total-boxes">4</b> / 12 SLOTS</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel" style="flex:1 1 auto;">
+        <div class="panel-head">
+          <span class="title amber">&#9670; ARGUS AI</span>
+          <span class="meta">RIVAL</span>
+        </div>
+        <div class="panel-body">
+          <div class="argus">
+            <div class="argus-head">
+              <div class="argus-avatar">A</div>
+              <div>
+                <div class="argus-name">ARGUS-9</div>
+                <div class="argus-sub">MONOPOLY OPPONENT &middot; ADAPTIVE</div>
+              </div>
+            </div>
+
+            <div class="argus-quote" id="argus-quote">
+              &ldquo;Your wavefunction is showing. I already priced it in.&rdquo;
+            </div>
+
+            <div>
+              <div class="share-label">
+                <span>MARKET SHARE</span>
+                <b id="share-pct">46%</b>
+              </div>
+              <div class="bar">
+                <div class="bar-fill" id="argus-bar" style="width:46%"></div>
+              </div>
+              <div class="share-split">
+                <span class="you">YOU <b id="you-pct">54%</b></span>
+                <span class="rival">ARGUS <b id="argus-pct">46%</b></span>
+              </div>
+            </div>
+
+            <div>
+              <div class="share-label">
+                <span>YOUR NETWORK</span>
+                <b id="your-share-pct" style="color:var(--cyan)">54%</b>
+              </div>
+              <div class="bar">
+                <div class="bar-fill you" id="your-bar" style="width:54%"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- ============ EXCHANGE ============ -->
+  <section class="exchange">
+    <div class="ex-title">
+      EXCHANGE
+      <small>PREDICTION MARKET &middot; T+0</small>
+    </div>
+
+    <div class="field">
+      <label for="lo">LO &middot; LOWER BOUND</label>
+      <input type="number" id="lo" value="2040" step="1" />
+    </div>
+
+    <span class="range-sep">&#8212;</span>
+
+    <div class="field">
+      <label for="hi">HI &middot; UPPER BOUND</label>
+      <input type="number" id="hi" value="2120" step="1" />
+    </div>
+
+    <div class="stake">
+      <span class="lbl">CAPITAL STAKE</span>
+      <span class="val"><span class="cur">&#36;</span><span id="stake-val">12,500</span></span>
+      <span class="sub" id="stake-sub">RANGE WIDTH 80 PTS &middot; LEV 2.0&times;</span>
+    </div>
+
+    <div class="actions">
+      <button class="btn btn-bid" id="btn-bid">
+        BID (MEASURE &amp; QUOTE)
+        <small>Collapse &rarr; lock price</small>
+      </button>
+      <button class="btn btn-offer" id="btn-offer">
+        OFFER (HOLD SUPERPOSED)
+        <small>Keep state undecided</small>
+      </button>
+    </div>
+  </section>
+
+  <div class="statusbar">
+    <span id="status-left">&#9679; AWAITING OPERATOR INPUT</span>
+    <span class="blink" id="status-right">Q-BUS NOMINAL &middot; NO BACKEND &middot; LOCAL SIM</span>
+  </div>
+
+</div>
+
+<script>
+/* =====================================================================
+   Quantum Magic Box Monopoly Wars — placeholder simulation client
+   Single file, no backend. Canvas chart + fake telemetry.
+   ===================================================================== */
+(function () {
+  "use strict";
+
+  /* ---------------- DATA ---------------- */
+  var BOXES = [
+    { id: "MB-001", state: "SUPERPOSED", dept: "Q-FIN", psi: "|0.62\u27E9 + |0.38\u27E9", cap: 4200 },
+    { id: "MB-002", state: "ENTANGLED",  dept: "Q-COM", psi: "EPR pair with MB-004",   cap: 3100 },
+    { id: "MB-003", state: "CLASSICAL",  dept: "Q-FIN", psi: "decohered \u00B7 fixed",  cap: 2600 },
+    { id: "MB-004", state: "MEASURED",   dept: "Q-SNS", psi: "\u2192 collapsed to |1\u27E9", cap: 2600 }
+  ];
+
+  var ARGUS_LINES = [
+    "\u201CYour wavefunction is showing. I already priced it in.\u201D",
+    "\u201CAnother superposition? How generous of you.\u201D",
+    "\u201CI hold the monopoly. You hold the uncertainty.\u201D",
+    "\u201CMeasure it or don\u2019t \u2014 the market measures for you.\u201D",
+    "\u201CYour coherence is leaking. I can hear it hum.\u201D"
+  ];
+
+  var WIRE_SEED = [
+    ["t-cyan",  "SYS ", "sensing wire established \u00B7 channel OPEN"],
+    ["t-dim",   "BUS ", "quantum bus handshake OK \u00B7 4 nodes enumerated"],
+    ["t-amber", "ARG",  "ARGUS-9 joined the monopoly board"],
+    ["t-cyan",  "MB-001", "state = SUPERPOSED \u00B7 dept Q-FIN \u00B7 awaiting measurement"],
+    ["t-magenta","MB-002", "entangled with MB-004 \u00B7 correlation 0.97"],
+    ["t-dim",   "MB-003", "classical fallback engaged \u00B7 no qubit credit"],
+    ["t-green", "MB-004", "measured \u07C1 \u00B7 outcome locked \u00B7 Q-SNS"],
+    ["t-amber", "MKT ", "Q-INDEX 2077 tick \u00B7 spread 0.41%"],
+    ["t-cyan",  "SYS ", "operator console ready \u00B7 awaiting BID / OFFER"]
+  ];
+
+  var WIRE_EVENTS = [
+    ["t-cyan",    "MB-001", "flipped to |0.51\u27E9 + |0.49\u27E9 \u00B7 drift +0.03"],
+    ["t-magenta", "MB-002", "entanglement refreshed \u00B7 \u03C8 = 0.991"],
+    ["t-amber",   "ARG",    "ARGUS-9 raised stake \u00B7 countering your range"],
+    ["t-green",   "MB-004", "re-measured \u00B7 outcome |0\u27E9 \u00B7 Q-SNS credit +1"],
+    ["t-dim",     "MKT ",   "entropy band widened \u00B7 \u03C3 = 14.2"],
+    ["t-cyan",    "SYS ",   "coherence recalibrated \u00B7 bus nominal"],
+    ["t-amber",   "MKT ",   "Q-INDEX tick \u00B7 order book rebalanced"],
+    ["t-magenta", "MB-002", "spooky action \u00B7 nonlocal quote propagated"],
+    ["t-dim",     "BUS ",   "latency probe 11ms \u00B7 packet loss 0.00%"],
+    ["t-green",   "MB-003", "classical shadow price synced"],
+    ["t-cyan",    "MB-001", "superposition held \u00B7 OFFER registered"],
+    ["t-amber",   "ARG",    "ARGUS-9: \u201CI see your LO.\u201D"]
+  ];
+
+  /* ---------------- HELPERS ---------------- */
+  function $(sel) { return document.querySelector(sel); }
+  function pad(n) { return (n < 10 ? "0" : "") + n; }
+  function clock() {
+    var d = new Date();
+    return pad(d.getHours()) + ":" + pad(d.getMinutes()) + ":" + pad(d.getSeconds());
+  }
+  function rnd(a, b) { return a + Math.random() * (b - a); }
+  function fmt(n) { return Math.round(n).toLocaleString("en-US"); }
+
+  /* ---------------- ACTIVE BOXES ---------------- */
+  function renderBoxes() {
+    var host = $("#box-list");
+    host.innerHTML = "";
+    BOXES.forEach(function (b) {
+      var card = document.createElement("div");
+      card.className = "box-card";
+      card.setAttribute("data-state", b.state);
+      card.innerHTML =
+        '<div class="row1">' +
+          '<span class="box-id">' + b.id + '</span>' +
+          '<span class="state-badge st-' + b.state + '">' + b.state + '</span>' +
+        '</div>' +
+        '<div class="row2">' +
+          '<span class="dept-tag dept-' + b.dept + '">' + b.dept + '</span>' +
+          '<span class="box-id" style="font-size:11px;color:var(--text-dim)">$' + fmt(b.cap) + '</span>' +
+        '</div>' +
+        '<div class="psi">PSI &middot; <span class="v">' + b.psi + '</span></div>';
+
+      card.addEventListener("click", function () {
+        logLine("t-cyan", b.id, "operator focus \u00B7 current state = " + b.state);
+        setStatus("FOCUSED " + b.id + " \u00B7 " + b.state);
+      });
+      host.appendChild(card);
+    });
+    $("#box-count").textContent = BOXES.length + " UNITS";
+  }
+
+  function renderPositions() {
+    var counts = { "Q-FIN": 0, "Q-COM": 0, "Q-SNS": 0 };
+    BOXES.forEach(function (b) { if (counts[b.dept] !== undefined) counts[b.dept]++; });
+    Object.keys(counts).forEach(function (k) {
+      var el = document.getElementById("cnt-" + k);
+      if (el) el.textContent = counts[k];
+    });
+    $("#total-boxes").textContent = BOXES.length;
+  }
+
+  /* ---------------- SENSING WIRE ---------------- */
+  var wire = $("#wire");
+
+  function logLine(cls, tag, msg) {
+    var row = document.createElement("div");
+    row.className = "ln";
+    row.innerHTML =
+      '<span class="ts">' + clock() + '</span>' +
+      '<span class="tag ' + cls + '">[' + tag + ']</span>' +
+      '<span class="msg">' + msg + '</span>';
+    wire.appendChild(row);
+    while (wire.children.length > 220) wire.removeChild(wire.firstChild);
+    wire.scrollTop = wire.scrollHeight;
+  }
+
+  function seedWire() {
+    WIRE_SEED.forEach(function (e) { logLine(e[0], e[1], e[2]); });
+  }
+
+  function randomWireEvent() {
+    var e = WIRE_EVENTS[Math.floor(Math.random() * WIRE_EVENTS.length)];
+    logLine(e[0], e[1], e[2]);
+  }
+
+  /* ---------------- CHART (Canvas) ---------------- */
+  var canvas = $("#qchart");
+  var ctx = canvas.getContext("2d");
+
+  var series = [];       // {i, v, band}
+  var MAX_POINTS = 90;
+  var base = 2077;
+
+  function seedSeries() {
+    series = [];
+    var v = base - 18;
+    for (var i = 0; i < MAX_POINTS; i++) {
+      v += rnd(-6, 6.4);
+      series.push({ v: v, band: rnd(6, 16) });
+    }
+  }
+
+  function resizeCanvas() {
+    var wrap = canvas.parentElement;
+    var dpr = window.devicePixelRatio || 1;
+    var w = wrap.clientWidth, h = wrap.clientHeight;
+    if (w === 0 || h === 0) return;
+    canvas.width = Math.floor(w * dpr);
+    canvas.height = Math.floor(h * dpr);
+    canvas.style.width = w + "px";
+    canvas.style.height = h + "px";
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    drawChart();
+  }
+
+  function drawChart() {
+    var wrap = canvas.parentElement;
+    var W = wrap.clientWidth, H = wrap.clientHeight;
+    if (W === 0 || H === 0) return;
+
+    var padL = 8, padR = 8, padT = 34, padB = 20;
+    var gw = W - padL - padR, gh = H - padT - padB;
+
+    ctx.clearRect(0, 0, W, H);
+
+    // background
+    var g = ctx.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, "#0a1122");
+    g.addColorStop(1, "#070b14");
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, W, H);
+
+    // ---- grid ----
+    ctx.strokeStyle = "rgba(0,240,255,0.07)";
+    ctx.lineWidth = 1;
+    var rows = 5, cols = 8;
+    var i;
+    for (i = 0; i <= rows; i++) {
+      var y = Math.round(padT + (gh / rows) * i) + 0.5;
+      ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(W - padR, y); ctx.stroke();
+    }
+    for (i = 0; i <= cols; i++) {
+      var x = Math.round(padL + (gw / cols) * i) + 0.5;
+      ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, H - padB); ctx.stroke();
+    }
+
+    if (series.length < 2) return;
+
+    // ---- scale ----
+    var lo = Infinity, hi = -Infinity;
+    series.forEach(function (p) {
+      lo = Math.min(lo, p.v - p.band);
+      hi = Math.max(hi, p.v + p.band);
+    });
+    var span = (hi - lo) || 1;
+    lo -= span * 0.12; hi += span * 0.12;
+    span = hi - lo;
+
+    function X(idx) { return padL + (idx / (MAX_POINTS - 1)) * gw; }
+    function Y(v)  { return padT + (1 - (v - lo) / span) * gh; }
+
+    // ---- entropy band (amber) ----
+    ctx.beginPath();
+    for (i = 0; i < series.length; i++) {
+      var up = Y(series[i].v + series[i].band);
+      if (i === 0) ctx.moveTo(X(i), up); else ctx.lineTo(X(i), up);
+    }
+    for (i = series.length - 1; i >= 0; i--) {
+      ctx.lineTo(X(i), Y(series[i].v - series[i].band));
+    }
+    ctx.closePath();
+    ctx.fillStyle = "rgba(255,184,0,0.10)";
+    ctx.fill();
+
+    ctx.setLineDash([4, 4]);
+    ctx.strokeStyle = "rgba(255,184,0,0.55)";
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // ---- area fill under the neon line ----
+    ctx.beginPath();
+    ctx.moveTo(X(0), Y(series[0].v));
+    for (i = 1; i < series.length; i++) ctx.lineTo(X(i), Y(series[i].v));
+    var areaEnd = ctx.lineTo(X(series.length - 1), H - padB);
+    ctx.lineTo(X(0), H - padB);
+    ctx.closePath();
+    var ag = ctx.createLinearGradient(0, padT, 0, H - padB);
+    ag.addColorStop(0, "rgba(0,240,255,0.30)");
+    ag.addColorStop(1, "rgba(0,240,255,0.00)");
+    ctx.fillStyle = ag;
+    ctx.fill();
+
+    // ---- neon line ----
+    ctx.beginPath();
+    ctx.moveTo(X(0), Y(series[0].v));
+    for (i = 1; i < series.length; i++) ctx.lineTo(X(i), Y(series[i].v));
+    ctx.strokeStyle = "#00f0ff";
+    ctx.lineWidth = 2;
+    ctx.shadowColor = "rgba(0,240,255,0.9)";
+    ctx.shadowBlur = 12;
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+
+    // ---- head dot ----
+    var last = series[series.length - 1];
+    var lx = X(series.length - 1), ly = Y(last.v);
+    ctx.beginPath();
+    ctx.arc(lx, ly, 3.2, 0, Math.PI * 2);
+    ctx.fillStyle = "#00f0ff";
+    ctx.shadowColor = "rgba(0,240,255,1)";
+    ctx.shadowBlur = 14;
+    ctx.fill();
+    ctx.shadowBlur = 0;
+
+    // ---- axis labels ----
+    ctx.fillStyle = "#4a5a78";
+    ctx.font = "9px monospace";
+    ctx.textAlign = "left";
+    ctx.fillText(Math.round(hi) + "", padL, padT - 8);
+    ctx.textAlign = "left";
+    ctx.fillText(Math.round(lo) + "", padL, H - padB + 12);
+    ctx.textAlign = "right";
+    ctx.fillText("t-90", W - padR, H - padB + 12);
+    ctx.fillText("NOW", W - padR, padT - 8);
+    ctx.textAlign = "left";
+  }
+
+  function tickChart() {
+    var last = series[series.length - 1].v;
+    var next = last + rnd(-7, 7.3);
+    series.push({ v: next, band: rnd(6, 16) });
+    if (series.length > MAX_POINTS) series.shift();
+    drawChart();
+
+    var prev = series[series.length - 2].v;
+    var diff = next - prev;
+    var pct = (diff / prev) * 100;
+    $("#cv-num").textContent = next.toFixed(1);
+    var d = $("#cv-delta");
+    d.textContent = (diff >= 0 ? "\u25B2 +" : "\u25BC ") + diff.toFixed(1) +
+                    " (" + (pct >= 0 ? "+" : "") + pct.toFixed(2) + "%)";
+    d.style.color = diff >= 0 ? "var(--green)" : "#ff5f7a";
+  }
+
+  /* ---------------- EXCHANGE ---------------- */
+  var stakeBase = 12500;
+
+  function recalcStake() {
+    var lo = parseFloat($("#lo").value) || 0;
+    var hi = parseFloat($("#hi").value) || 0;
+    var width = Math.max(0, hi - lo);
+    var lev = 2.0;
+    var stake = Math.round((width * 156.25) * (lev / 2) + 500);
+    if (!isFinite(stake) || width === 0) stake = stakeBase;
+
+    $("#stake-val").textContent = fmt(stake);
+    $("#stake-sub").textContent = "RANGE WIDTH " + Math.round(width) +
+                                  " PTS \u00B7 LEV " + lev.toFixed(1) + "\u00D7";
+    return { lo: lo, hi: hi, width: width, stake: stake };
+  }
+
+  function bindExchange() {
+    $("#lo").addEventListener("input", recalcStake);
+    $("#hi").addEventListener("input", recalcStake);
+
+    $("#btn-bid").addEventListener("click", function () {
+      var r = recalcStake();
+      if (r.width <= 0) {
+        setStatus("INVALID RANGE \u00B7 HI MUST EXCEED LO");
+        logLine("t-amber", "EXCH", "bid rejected \u00B7 empty prediction range");
+        return;
+      }
+      var pick = BOXES[Math.floor(Math.random() * BOXES.length)];
+      var prev = pick.state;
+      pick.state = "MEASURED";
+      pick.psi = "\u2192 collapsed \u00B7 quote locked";
+      renderBoxes();
+      renderPositions();
+
+      logLine("t-green", pick.id, "MEASURED \u00B7 was " + prev + " \u00B7 quote [" +
+              Math.round(r.lo) + " \u2013 " + Math.round(r.hi) + "] \u00B7 $" + fmt(r.stake));
+      setStatus("BID EXECUTED \u00B7 " + pick.id + " MEASURED \u00B7 STAKE $" + fmt(r.stake));
+      bumpShare(r.stake > 0 ? +1 : 0);
+      pulseQuote();
+    });
+
+    $("#btn-offer").addEventListener("click", function () {
+      var r = recalcStake();
+      var pick = BOXES[Math.floor(Math.random() * BOXES.length)];
+      if (pick.state === "MEASURED" || pick.state === "CLASSICAL") {
+        pick.state = "SUPERPOSED";
+        pick.psi = "|0.50\u27E9 + |0.50\u27E9 \u00B7 re-opened";
+      } else {
+        pick.state = "ENTANGLED";
+        pick.psi = "held \u00B7 nonlocal quote pending";
+      }
+      renderBoxes();
+      renderPositions();
+
+      logLine("t-cyan", pick.id, "OFFER \u00B7 state held as " + pick.state +
+              " \u00B7 no measurement \u00B7 $" + fmt(r.stake) + " reserved");
+      setStatus("OFFER POSTED \u00B7 " + pick.id + " HELD " + pick.state);
+      pulseQuote();
+    });
+  }
+
+  function pulseQuote() {
+    var el = $("#argus-quote");
+    el.style.borderLeftColor = "var(--cyan)";
+    setTimeout(function () { el.style.borderLeftColor = "var(--amber)"; }, 500);
+  }
+
+  /* ---------------- ARGUS AI ---------------- */
+  var argusShare = 46;
+
+  function bumpShare(delta) {
+    argusShare = Math.max(12, Math.min(88, argusShare - delta + rnd(-2, 3)));
+    applyShare();
+  }
+
+  function applyShare() {
+    var you = 100 - argusShare;
+    $("#argus-bar").style.width = argusShare + "%";
+    $("#your-bar").style.width = you + "%";
+    $("#share-pct").textContent = Math.round(argusShare) + "%";
+    $("#you-pct").textContent = Math.round(you) + "%";
+    $("#argus-pct").textContent = Math.round(argusShare) + "%";
+    $("#your-share-pct").textContent = Math.round(you) + "%";
+  }
+
+  function rotateQuote() {
+    $("#argus-quote").innerHTML =
+      ARGUS_LINES[Math.floor(Math.random() * ARGUS_LINES.length)];
+  }
+
+  /* ---------------- TELEMETRY ---------------- */
+  function tickClock() { $("#tm-clock").textContent = clock(); }
+
+  function tickTelemetry() {
+    $("#tm-coh").textContent = rnd(96.4, 99.7).toFixed(1) + "%";
+    $("#tm-lat").textContent = Math.round(rnd(8, 19)) + "ms";
+  }
+
+  function setStatus(msg) { $("#status-left").textContent = "\u25CF " + msg; }
+
+  /* ---------------- BOOT ---------------- */
+  function boot() {
+    renderBoxes();
+    renderPositions();
+    seedWire();
+    seedSeries();
+    applyShare();
+    recalcStake();
+    bindExchange();
+
+    resizeCanvas();
+    window.addEventListener("resize", resizeCanvas);
+
+    tickClock();
+    setInterval(tickClock, 1000);
+    setInterval(tickTelemetry, 2600);
+    setInterval(tickChart, 1400);
+    setInterval(randomWireEvent, 3200);
+    setInterval(function () {
+      bumpShare(rnd(-1.5, 1.5));
+    }, 7000);
+    setInterval(rotateQuote, 9000);
+
+    setStatus("OPERATOR LINK ESTABLISHED \u00B7 AWAITING BID / OFFER");
+    logLine("t-amber", "MKT ", "simulation clock started \u00B7 local mode \u00B7 no backend");
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", boot);
+  } else {
+    boot();
+  }
+})();
+</script>
+</body>
+</html>
