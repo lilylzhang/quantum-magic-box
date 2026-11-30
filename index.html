@@ -244,8 +244,9 @@
 
   /* ============ CENTER: SENSING WIRE ============ */
   .wire {
-    flex: 1 1 auto;
-    min-height: 150px;
+    /* 高度固定：不撑开页面；超出时只在容器内部滚动 */
+    flex: none;
+    height: 176px;
     overflow-y: auto;
     background: var(--bg-inset);
     border: 1px solid var(--line-soft);
@@ -263,6 +264,14 @@
   .t-green { color: var(--green); }
   .t-magenta { color: var(--magenta); }
   .t-dim { color: var(--text-dim); }
+  .t-red { color: #ff5f7a; }
+
+  /* 关键事件高亮（type -> 行样式）：警报红 / 结算绿 / 状态青 / AI 琥珀 */
+  .wire .ln-alert   { background: rgba(255, 95, 122, 0.10); border-left: 2px solid #ff5f7a; padding-left: 6px; margin-left: -8px; }
+  .wire .ln-settle  { background: rgba(46, 255, 139, 0.08); border-left: 2px solid var(--green); padding-left: 6px; margin-left: -8px; }
+  .wire .ln-state   { background: rgba(0, 240, 255, 0.06);  border-left: 2px solid var(--cyan);  padding-left: 6px; margin-left: -8px; }
+  .wire .ln-ai      { background: rgba(255, 184, 0, 0.07);  border-left: 2px solid var(--amber); padding-left: 6px; margin-left: -8px; }
+  .wire .ln-hb { opacity: 0.55; }   /* 心跳行弱化，保持安静 */
   .wire::-webkit-scrollbar, .boxes::-webkit-scrollbar, .scroll::-webkit-scrollbar { width: 8px; height: 8px; }
   .wire::-webkit-scrollbar-thumb, .boxes::-webkit-scrollbar-thumb, .scroll::-webkit-scrollbar-thumb {
     background: #1e2b4d; border-radius: 4px;
@@ -541,17 +550,17 @@
 
     <!-- ---------- CENTER COLUMN ---------- -->
     <section class="col">
-      <div class="panel" style="flex:1 1 auto;">
+      <div class="panel" style="flex:none;">   <!-- 固定高度日志区，不随页面伸缩 -->
         <div class="panel-head">
           <span class="title">&#8767; SENSING WIRE</span>
-          <span class="meta">STREAM &middot; LIVE</span>
+          <span class="meta">CRITICAL EVENTS</span>
         </div>
         <div class="panel-body" style="display:flex;flex-direction:column;">
           <div class="wire" id="wire"><!-- injected by JS --></div>
         </div>
       </div>
 
-      <div class="panel" style="flex:1 1 auto;">
+      <div class="panel" style="flex:1 1 auto;">   <!-- 图表占满剩余空间 -->
         <div class="panel-head">
           <span class="title amber">&#9600; Q-INDEX 2077</span>
           <span class="meta">CANVAS FEED</span>
@@ -735,32 +744,116 @@
     "\u201CYour coherence is leaking. I can hear it hum.\u201D"
   ];
 
-  var WIRE_SEED = [
-    ["t-cyan",  "SYS ", "sensing wire established \u00B7 channel OPEN"],
-    ["t-dim",   "BUS ", "quantum bus handshake OK \u00B7 4 nodes enumerated"],
-    ["t-amber", "ARG",  "ARGUS-9 joined the monopoly board"],
-    ["t-cyan",  "MB-001", "state = SUPERPOSED \u00B7 dept Q-FIN \u00B7 awaiting measurement"],
-    ["t-magenta","MB-002", "entangled with MB-004 \u00B7 correlation 0.97"],
-    ["t-dim",   "MB-003", "classical fallback engaged \u00B7 no qubit credit"],
-    ["t-green", "MB-004", "measured \u07C1 \u00B7 outcome locked \u00B7 Q-SNS"],
-    ["t-amber", "MKT ", "Q-INDEX 2077 tick \u00B7 spread 0.41%"],
-    ["t-cyan",  "SYS ", "operator console ready \u00B7 awaiting BID / OFFER"]
-  ];
+  /* ---------------- SENSING WIRE（关键事件日志） ----------------
+     行为约定（阶段1）：
+       1. 容器高度固定 + overflow-y:auto，日志不撑开页面。
+       2. 新行插入底部，旧行向上顶；超过 WIRE_LIMIT 行即删除最旧行（FIFO）。
+       3. 启动只打印 2 行，之后不自动刷屏 —— 没有模拟日志的 setInterval。
+       4. 唯一定时器：每 5 秒就地刷新最后一行心跳文本（不新增行数）。
+       5. 真实日志一律经 logEvent(tag, text, type) 写入。
 
-  var WIRE_EVENTS = [
-    ["t-cyan",    "MB-001", "flipped to |0.51\u27E9 + |0.49\u27E9 \u00B7 drift +0.03"],
-    ["t-magenta", "MB-002", "entanglement refreshed \u00B7 \u03C8 = 0.991"],
-    ["t-amber",   "ARG",    "ARGUS-9 raised stake \u00B7 countering your range"],
-    ["t-green",   "MB-004", "re-measured \u00B7 outcome |0\u27E9 \u00B7 Q-SNS credit +1"],
-    ["t-dim",     "MKT ",   "entropy band widened \u00B7 \u03C3 = 14.2"],
-    ["t-cyan",    "SYS ",   "coherence recalibrated \u00B7 bus nominal"],
-    ["t-amber",   "MKT ",   "Q-INDEX tick \u00B7 order book rebalanced"],
-    ["t-magenta", "MB-002", "spooky action \u00B7 nonlocal quote propagated"],
-    ["t-dim",     "BUS ",   "latency probe 11ms \u00B7 packet loss 0.00%"],
-    ["t-green",   "MB-003", "classical shadow price synced"],
-    ["t-cyan",    "MB-001", "superposition held \u00B7 OFFER registered"],
-    ["t-amber",   "ARG",    "ARGUS-9: \u201CI see your LO.\u201D"]
-  ];
+     阶段2接入点（状态机 / QKD 窃听 / 测量结算）：
+       logEvent("MB-001", "SUPERPOSED \u2192 ENTANGLED", "normal");  // 状态流转
+       logEvent("QKD", "EAVESDROP ALERT \u00B7 CH-2", "alert");     // 警报红
+       logEvent("MKT", "SETTLEMENT WIN \u00B7 +$2,400", "settle");   // 结算绿
+     只有事件发生才调用，绝不定时刷屏。
+  -------------------------------------------------------------------- */
+
+  var WIRE_LIMIT = 6;      // 最大保留行数（5~8 行之间，FIFO 出队）
+  var wireLog = [];        // 日志缓冲（超出 WIRE_LIMIT 自动丢弃最旧行）
+  var wire = document.getElementById("wire");   // 日志容器（固定高度 + overflow-y:auto）
+
+  // type -> 颜色/高亮样式：normal=正常(青) / alert=警报(红) / settle=结算(绿)
+  var LOG_STYLE = {
+    normal: { cls: "t-cyan",   row: "" },
+    alert:  { cls: "t-red",    row: "ln-alert" },
+    settle: { cls: "t-green",  row: "ln-settle" },
+    state:  { cls: "t-cyan",   row: "ln-state" },
+    warn:   { cls: "t-amber",  row: "ln-ai" }
+  };
+
+  /* 关键事件接口：阶段2状态机 / 窃听警报 / 测量结算统一走这里。
+     tag  例：[SYS] [MKT] [QKD] [MB-001] [ARG]
+     type 例："normal" | "alert" | "settle"（未知 type 回退 normal） */
+  function logEvent(tag, text, type) {
+    var st = LOG_STYLE[type] || LOG_STYLE.normal;
+    wireLog.push({
+      ts: clock(),
+      tag: tag,
+      msg: text,
+      cls: st.cls,
+      row: st.row
+    });
+    // FIFO：最多保留 WIRE_LIMIT 行，超出删除最旧行，避免 DOM 堆积
+    while (wireLog.length > WIRE_LIMIT) wireLog.shift();
+    renderWire();
+  }
+
+  // 渲染整个缓冲区（一次 innerHTML，行数恒 ≤ WIRE_LIMIT）
+  function renderWire() {
+    var html = "";
+    for (var i = 0; i < wireLog.length; i++) {
+      var e = wireLog[i];
+      html += '<div class="ln ' + e.row + '">' +
+                '<span class="ts">' + e.ts + '</span>' +
+                '<span class="tag ' + e.cls + '">[' + e.tag + ']</span>' +
+                '<span class="msg">' + e.msg + '</span>' +
+              '</div>';
+    }
+    wire.innerHTML = html;
+    // 新行在底部；仅在内容超高时贴底（不产生持续滚动动画）
+    wire.scrollTop = wire.scrollHeight;
+  }
+
+  // 启动只打印 2 行，之后不再自动新增
+  function seedWire() {
+    wireLog = [];
+    logEvent("SYS", "sensing wire established \u00B7 channel OPEN", "normal");
+    logEvent("SYS", "console ready \u00B7 awaiting BID/OFFER", "normal");
+  }
+
+  // 心跳：每 5 秒【就地改写】最后一行文本，不新增行数、不堆积
+  function heartbeat() {
+    if (!wireLog.length) return;
+    var last = wireLog[wireLog.length - 1];
+    // 只改写心跳行；若最后一行是真实事件（状态/警报/结算），保持不动
+    if (last.row !== "ln-hb" && last.tag !== "SYS") return;
+    last.ts = clock();
+    last.tag = "SYS";
+    last.cls = "t-dim";
+    last.row = "ln-hb";
+    last.msg = "coherence " + rnd(98.2, 99.7).toFixed(1) + "% \u00B7 link stable";
+    renderWire();   // 行数不变，仅替换文本
+  }
+
+  /* ---------------- 阶段2语义包装（内部统一调用 logEvent） ----------------
+     状态机接入时也可直接调用 logEvent(...)，这些只是便捷封装。 */
+  function logBoxSpawn(id, dept) {
+    logEvent(id, "BOX SPAWNED \u00B7 dept " + dept + " \u00B7 state SUPERPOSED", "state");
+  }
+  function logBoxState(id, from, to) {                       // 叠加/纠缠/退相干/测量
+    logEvent(id, "STATE CHANGE " + from + " \u2192 " + to, "state");
+  }
+  function logQKDEavesdrop(channel) {                        // QKD 窃听警报（红）
+    logEvent("QKD", "EAVESDROP ALERT \u00B7 intercept-resume on " +
+             (channel || "CH-2") + " \u00B7 key discarded", "alert");
+  }
+  function logSettlement(hit, detail) {                      // 结算：绿=猜中 / 红=失误
+    if (hit) {
+      logEvent("MKT", "SETTLEMENT WIN \u00B7 range hit " + (detail || "") +
+               " \u00B7 payout credited", "settle");
+    } else {
+      logEvent("MKT", "SETTLEMENT MISS \u00B7 outside range " + (detail || "") +
+               " \u00B7 stake burned", "alert");
+    }
+  }
+  function logAIPenalty(amount) {                            // AI 受罚补偿（琥珀）
+    logEvent("ARG", "ARGUS PENALTY \u00B7 unfair quote \u00B7 compensation $" +
+             fmt(amount), "warn");
+  }
+
+  // 暴露给阶段2（状态机/QKD/测量事件直接调用）
+  window.QMBW = { logEvent: logEvent, limit: WIRE_LIMIT };
 
   /* ---------------- HELPERS ---------------- */
   function $(sel) { return document.querySelector(sel); }
@@ -792,7 +885,7 @@
         '<div class="psi">PSI &middot; <span class="v">' + b.psi + '</span></div>';
 
       card.addEventListener("click", function () {
-        logLine("t-cyan", b.id, "operator focus \u00B7 current state = " + b.state);
+        // 仅聚焦，不写日志（点击不是状态变化，日志区保持安静）
         setStatus("FOCUSED " + b.id + " \u00B7 " + b.state);
       });
       host.appendChild(card);
@@ -808,30 +901,6 @@
       if (el) el.textContent = counts[k];
     });
     $("#total-boxes").textContent = BOXES.length;
-  }
-
-  /* ---------------- SENSING WIRE ---------------- */
-  var wire = $("#wire");
-
-  function logLine(cls, tag, msg) {
-    var row = document.createElement("div");
-    row.className = "ln";
-    row.innerHTML =
-      '<span class="ts">' + clock() + '</span>' +
-      '<span class="tag ' + cls + '">[' + tag + ']</span>' +
-      '<span class="msg">' + msg + '</span>';
-    wire.appendChild(row);
-    while (wire.children.length > 220) wire.removeChild(wire.firstChild);
-    wire.scrollTop = wire.scrollHeight;
-  }
-
-  function seedWire() {
-    WIRE_SEED.forEach(function (e) { logLine(e[0], e[1], e[2]); });
-  }
-
-  function randomWireEvent() {
-    var e = WIRE_EVENTS[Math.floor(Math.random() * WIRE_EVENTS.length)];
-    logLine(e[0], e[1], e[2]);
   }
 
   /* ---------------- CHART (Canvas) ---------------- */
@@ -1019,7 +1088,6 @@
       var r = recalcStake();
       if (r.width <= 0) {
         setStatus("INVALID RANGE \u00B7 HI MUST EXCEED LO");
-        logLine("t-amber", "EXCH", "bid rejected \u00B7 empty prediction range");
         return;
       }
       var pick = BOXES[Math.floor(Math.random() * BOXES.length)];
@@ -1029,8 +1097,15 @@
       renderBoxes();
       renderPositions();
 
-      logLine("t-green", pick.id, "MEASURED \u00B7 was " + prev + " \u00B7 quote [" +
-              Math.round(r.lo) + " \u2013 " + Math.round(r.hi) + "] \u00B7 $" + fmt(r.stake));
+      // 关键事件（用户真实动作触发）：测量状态变化 + 本周期预测结算
+      logBoxState(pick.id, prev, "MEASURED");
+
+      var index = 2040 + Math.random() * 80;   // 模拟本周期 Q-INDEX 落点
+      var hit = index >= r.lo && index <= r.hi;
+      logSettlement(hit, "\u00B7 idx " + index.toFixed(1));
+
+      // QKD 窃听警报 / AI 受罚补偿：阶段2由真实事件触发，此处不随机刷屏
+
       setStatus("BID EXECUTED \u00B7 " + pick.id + " MEASURED \u00B7 STAKE $" + fmt(r.stake));
       bumpShare(r.stake > 0 ? +1 : 0);
       pulseQuote();
@@ -1039,6 +1114,7 @@
     $("#btn-offer").addEventListener("click", function () {
       var r = recalcStake();
       var pick = BOXES[Math.floor(Math.random() * BOXES.length)];
+      var prev = pick.state;
       if (pick.state === "MEASURED" || pick.state === "CLASSICAL") {
         pick.state = "SUPERPOSED";
         pick.psi = "|0.50\u27E9 + |0.50\u27E9 \u00B7 re-opened";
@@ -1049,8 +1125,8 @@
       renderBoxes();
       renderPositions();
 
-      logLine("t-cyan", pick.id, "OFFER \u00B7 state held as " + pick.state +
-              " \u00B7 no measurement \u00B7 $" + fmt(r.stake) + " reserved");
+      // 关键事件：状态变化（叠加/纠缠，未测量）
+      logBoxState(pick.id, prev, pick.state);
       setStatus("OFFER POSTED \u00B7 " + pick.id + " HELD " + pick.state);
       pulseQuote();
     });
@@ -1112,14 +1188,18 @@
     setInterval(tickClock, 1000);
     setInterval(tickTelemetry, 2600);
     setInterval(tickChart, 1400);
-    setInterval(randomWireEvent, 3200);
+
+    // SENSING WIRE：启动只打印 2 行（seedWire），无任何模拟日志 setInterval。
+    // 唯一定时器：每 5 秒【就地改写】最后一行心跳文本 —— 不新增行、不堆积。
+    // 阶段2真实事件（状态流转/QKD/结算）会通过 logEvent(...) 插入新行。
+    setInterval(heartbeat, 5000);
+
     setInterval(function () {
       bumpShare(rnd(-1.5, 1.5));
     }, 7000);
     setInterval(rotateQuote, 9000);
 
     setStatus("OPERATOR LINK ESTABLISHED \u00B7 AWAITING BID / OFFER");
-    logLine("t-amber", "MKT ", "simulation clock started \u00B7 local mode \u00B7 no backend");
   }
 
   if (document.readyState === "loading") {
