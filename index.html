@@ -42,8 +42,10 @@
     font-family: "JetBrains Mono", "SFMono-Regular", "Cascadia Code", Consolas, "Courier New", monospace;
     font-size: 13px;
     letter-spacing: 0.02em;
-    padding: 14px;
+    padding: 10px 12px;
     -webkit-font-smoothing: antialiased;
+    /* 单屏锁定：无全局滚动条，只有内部区域（日志/盒子/图表）可滚 */
+    overflow: hidden;
   }
 
   /* ============ SHELL ============ */
@@ -52,8 +54,9 @@
     margin: 0 auto;
     display: flex;
     flex-direction: column;
-    gap: 12px;
-    min-height: calc(100vh - 28px);
+    gap: 10px;
+    /* 严格占满 100vh：顶栏 + 三栏 + EXCHANGE + 状态栏同屏 */
+    height: 100%;
   }
 
   /* ---- top bar ---- */
@@ -62,6 +65,7 @@
     align-items: center;
     justify-content: space-between;
     gap: 16px;
+    flex: none;                 /* 顶栏不被压缩，保证单屏内完整 */
     background: linear-gradient(180deg, #0e1526 0%, #0b1120 100%);
     border: 1px solid var(--line);
     border-left: 3px solid var(--cyan);
@@ -125,12 +129,20 @@
   .grid {
     display: grid;
     grid-template-columns: 25% 50% 25%;
-    gap: 12px;
+    /* 行高被约束在剩余空间内：三栏永不把 EXCHANGE 挤出屏幕 */
+    grid-template-rows: minmax(0, 1fr);
+    gap: 10px;
     flex: 1 1 auto;
     min-height: 0;
   }
 
-  .col { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+  .col {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-width: 0;
+    min-height: 0;   /* 允许内部面板收缩，触发内部滚动而非撑破页面 */
+  }
 
   /* ============ PANELS ============ */
   .panel {
@@ -168,10 +180,23 @@
     color: var(--text-dim);
     letter-spacing: 0.1em;
   }
-  .panel-body { padding: 12px; min-height: 0; flex: 1 1 auto; }
+  .panel-body {
+    padding: 10px;
+    min-height: 0;
+    flex: 1 1 auto;
+    display: flex;            /* 列向弹性：子项可收缩 -> 内部滚动 */
+    flex-direction: column;
+  }
 
   /* ============ LEFT: ACTIVE BOXES ============ */
-  .boxes { display: flex; flex-direction: column; gap: 10px; overflow-y: auto; }
+  .boxes {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    flex: 1 1 auto;
+    min-height: 0;            /* 关键：盒子区内部滚动，不撑开面板 */
+    overflow-y: auto;
+  }
   .box-card {
     background: var(--bg-card);
     border: 1px solid var(--line-soft);
@@ -279,7 +304,7 @@
   .wire::-webkit-scrollbar-track, .boxes::-webkit-scrollbar-track { background: transparent; }
 
   /* ============ CENTER: CHART ============ */
-  .chart-wrap { position: relative; flex: 1 1 auto; min-height: 190px; }
+  .chart-wrap { position: relative; flex: 1 1 auto; min-height: 130px; }
   #qchart { display: block; width: 100%; height: 100%; border-radius: 4px; }
   .chart-legend {
     position: absolute;
@@ -402,7 +427,7 @@
     display: flex;
     align-items: center;
     gap: 20px;
-    flex-wrap: wrap;
+    flex-wrap: wrap;          /* 装不下时换行，三栏网格自动收缩 -> 仍单屏 */
     box-shadow: 0 0 26px rgba(255, 184, 0, 0.07);
     flex: none;
   }
@@ -491,6 +516,137 @@
   .btn-offer:hover { filter: brightness(0.94); box-shadow: 0 0 22px rgba(242,246,255,.4); }
   .btn small { display: block; font-size: 8.5px; letter-spacing: 0.1em; font-weight: 400; opacity: .78; margin-top: 3px; }
 
+  /* ============ GAME CONTROLS (阶段3) ============ */
+  .btn:disabled {
+    background: #1a2338 !important;
+    border-color: #26324f !important;
+    color: #55617e !important;
+    box-shadow: none !important;
+    cursor: not-allowed;
+    filter: none !important;
+    text-shadow: none !important;
+  }
+  .btn-sense {
+    background: rgba(0, 240, 255, 0.06);
+    border: 1px solid var(--cyan);
+    color: var(--cyan);
+    box-shadow: inset 0 0 14px rgba(0, 240, 255, 0.12);
+  }
+  .btn-sense:hover:not(:disabled) {
+    background: rgba(0, 240, 255, 0.14);
+    box-shadow: 0 0 16px rgba(0, 240, 255, 0.4);
+  }
+
+  .round-pill {
+    font-size: 10.5px; font-weight: 700; letter-spacing: .1em;
+    color: var(--amber); border: 1px solid rgba(255, 184, 0, .5);
+    background: rgba(255, 184, 0, .08); border-radius: 3px; padding: 3px 8px;
+    white-space: nowrap;
+  }
+  .qkd-flag {
+    font-size: 10px; font-weight: 700; letter-spacing: .1em;
+    color: #ff5f7a; border: 1px solid #ff5f7a;
+    background: rgba(255, 95, 122, .12); border-radius: 3px; padding: 3px 8px;
+    animation: pulse 1s infinite; white-space: nowrap;
+  }
+  .qkd-flag[hidden] { display: none; }
+
+  .top-btn {
+    font-family: inherit; font-size: 11px; font-weight: 700; letter-spacing: .14em;
+    padding: 8px 16px; border-radius: 4px; cursor: pointer; border: 1px solid;
+    transition: filter .15s, box-shadow .15s; white-space: nowrap;
+  }
+  .top-btn.start {
+    background: rgba(46, 255, 139, .12); border-color: var(--green);
+    color: var(--green); box-shadow: 0 0 12px rgba(46, 255, 139, .25);
+  }
+  .top-btn.stop {
+    background: rgba(255, 95, 122, .10); border-color: #ff5f7a;
+    color: #ff5f7a; box-shadow: 0 0 12px rgba(255, 95, 122, .25);
+  }
+  .top-btn:hover { filter: brightness(1.25); }
+
+  .mini-btn {
+    font-family: inherit; font-size: 9px; font-weight: 700; letter-spacing: .1em;
+    padding: 4px 9px; border-radius: 3px; cursor: pointer;
+    background: rgba(46, 255, 139, .12); border: 1px solid rgba(46, 255, 139, .55);
+    color: var(--green); transition: background .15s;
+  }
+  .mini-btn:hover { background: rgba(46, 255, 139, .28); }
+  .card-actions { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
+  .keep-note { font-size: 8.5px; color: var(--text-dim); letter-spacing: .06em; }
+  .route-tag {
+    font-size: 8.5px; font-weight: 700; letter-spacing: .1em; color: var(--magenta);
+    border: 1px solid rgba(255, 47, 208, .5); background: rgba(255, 47, 208, .08);
+    border-radius: 3px; padding: 2px 6px;
+  }
+
+  .pos-state {
+    font-size: 10px; color: var(--text-dim); font-weight: 400; letter-spacing: .06em;
+    display: block; margin-top: 2px;
+  }
+  .full-flag { color: #ff5f7a !important; letter-spacing: .06em !important; }
+  .argus-note {
+    font-size: 9px; color: var(--text-dim); letter-spacing: .1em;
+    border-top: 1px dashed var(--line); padding-top: 8px;
+  }
+  .argus-note b { color: #ff5f7a; }
+
+  .mode-flag {
+    font-size: 9px; letter-spacing: .14em; padding: 5px 9px; border-radius: 3px;
+    border: 1px solid var(--line); color: var(--text-dim);
+    background: rgba(255, 255, 255, .03); align-self: flex-end; white-space: nowrap;
+  }
+  .mode-flag.blind { color: var(--amber); border-color: rgba(255, 184, 0, .5); background: rgba(255, 184, 0, .08); }
+  .mode-flag.sensed { color: var(--green); border-color: rgba(46, 255, 139, .5); background: rgba(46, 255, 139, .08); }
+
+  /* ---- endgame modal (10 回合终局四维评分) ---- */
+  .modal {
+    position: fixed; inset: 0; z-index: 60;
+    background: rgba(5, 8, 16, .88);
+    display: grid; place-items: center;
+  }
+  .modal[hidden] { display: none; }
+  .modal-card {
+    width: min(540px, 94vw);
+    background: linear-gradient(180deg, #0e1526, #0b1120);
+    border: 1px solid var(--amber); border-radius: 8px;
+    padding: 22px 26px 24px;
+    box-shadow: 0 0 46px rgba(255, 184, 0, .28);
+  }
+  .modal-title {
+    font-size: 14px; font-weight: 700; letter-spacing: .2em;
+    color: var(--amber); text-align: center;
+    text-shadow: 0 0 12px rgba(255, 184, 0, .4);
+  }
+  .modal-sub {
+    font-size: 9.5px; color: var(--text-dim); letter-spacing: .18em;
+    text-align: center; margin: 6px 0 18px;
+  }
+  .score-row {
+    display: grid; grid-template-columns: 118px 1fr 44px;
+    align-items: center; gap: 10px; margin-bottom: 11px;
+    font-size: 10.5px; letter-spacing: .14em; color: var(--text);
+  }
+  .score-row b { text-align: right; color: var(--cyan); font-size: 13px; }
+  .score-bar {
+    height: 10px; background: var(--bg-inset);
+    border: 1px solid var(--line); border-radius: 3px; overflow: hidden;
+  }
+  .score-bar i {
+    display: block; height: 100%; width: 0;
+    background: linear-gradient(90deg, var(--cyan), var(--amber));
+    box-shadow: 0 0 10px rgba(0, 240, 255, .45);
+    transition: width .9s cubic-bezier(.3, 0, .2, 1);
+  }
+  .modal-stats {
+    display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+    font-size: 9.5px; color: var(--text-dim); letter-spacing: .08em;
+    border-top: 1px dashed var(--line); padding-top: 12px; margin-top: 14px;
+  }
+  .modal-stats b { color: var(--amber); }
+  .modal-actions { display: flex; justify-content: center; margin-top: 18px; }
+
   /* status strip */
   .statusbar {
     display: flex;
@@ -504,10 +660,66 @@
   }
   .statusbar .blink { color: var(--cyan); }
 
-  @media (max-width: 1100px) {
-    .grid { grid-template-columns: 1fr; }
+  /* ============ 响应式压缩：保证 1366x768 / 1440x900 单屏完整显示 ============ */
+
+  /* 笔记本高度（<=880px，覆盖 900 与 768）：收紧各区域，EXCHANGE 完整可见 */
+  @media (max-height: 880px) {
+    body { padding: 8px 10px; font-size: 12px; }
+    .app { gap: 8px; }
+    .grid, .col { gap: 8px; }
+    .topbar { padding: 7px 12px; }
+    .brand-mark { width: 26px; height: 26px; font-size: 13px; }
+    .brand h1 { font-size: 13.5px; }
+    .brand .sub { font-size: 9px; letter-spacing: 0.18em; }
+    .topbar .telemetry { gap: 12px; font-size: 10px; }
+    .panel-head { padding: 6px 10px; }
+    .panel-body { padding: 8px; }
+    .wire { height: 132px; font-size: 11px; }       /* 日志区压缩但保持固定高度 */
+    .chart-wrap { min-height: 118px; }
+    .chart-value .num { font-size: 17px; }
+    .box-card { padding: 8px 9px; }
+    .box-card .row1 { margin-bottom: 6px; }
+    .pos-row { padding: 8px 9px; }
+    .pos-count { font-size: 17px; }
+    .exchange { padding: 9px 12px; gap: 14px; }
+    .ex-title { font-size: 10px; padding-right: 12px; }
+    .field input { width: 100px; padding: 7px 8px; font-size: 14px; }
+    .stake { padding: 0 12px; min-width: 150px; }
+    .stake .val { font-size: 20px; }
+    .btn { padding: 10px 16px; font-size: 11px; }
+    .btn small { font-size: 8px; margin-top: 2px; }
+    .statusbar { font-size: 9px; }
+  }
+
+  /* 矮屏（<=740px）：进一步压缩日志与图表高度 */
+  @media (max-height: 740px) {
+    .wire { height: 104px; }
+    .chart-wrap { min-height: 96px; }
+    .brand .sub { display: none; }
+    .btn small { display: none; }
+    .exchange { padding: 7px 10px; }
+    .field input { padding: 6px 8px; font-size: 13px; }
+    .stake .val { font-size: 18px; }
+  }
+
+  /* 窄屏/笔记本（<=1380px，覆盖 1366x768）：压缩字号与间距，保持三栏不堆叠 */
+  @media (max-width: 1380px) {
+    .grid { grid-template-columns: 24% 52% 24%; }
+    .topbar .telemetry { gap: 10px; font-size: 10px; }
+    .brand h1 { font-size: 13px; letter-spacing: 0.10em; }
+    .exchange { gap: 12px; }
+    .actions { gap: 8px; }
+    .btn { padding: 10px 13px; letter-spacing: 0.08em; }
+    .field input { width: 92px; }
+    .stake { min-width: 136px; padding: 0 10px; }
+  }
+
+  /* 超窄屏（手机）才允许堆叠 + 全局滚动（笔记本不受影响） */
+  @media (max-width: 760px) {
+    body { overflow: auto; }
+    .grid { grid-template-columns: 1fr; grid-template-rows: none; }
     .col { min-height: auto; }
-    .exchange { gap: 14px; }
+    .exchange { flex-wrap: wrap; }
     .actions { margin-left: 0; }
   }
 </style>
@@ -525,10 +737,14 @@
       </div>
     </div>
     <div class="telemetry">
+      <span class="round-pill" id="tm-round">ROUND 0/10</span>
+      <span>FUNDS <b id="tm-funds">$50,000</b></span>
       <span><span class="pulse"></span>LINK STABLE</span>
       <span>COHERENCE <b id="tm-coh">98.2%</b></span>
       <span>LATENCY <b id="tm-lat">11ms</b></span>
       <span>SESSION <b id="tm-clock">--:--:--</b></span>
+      <span class="qkd-flag" id="qkd-flag" hidden>QKD ALARM</span>
+      <button class="top-btn start" id="btn-run">&#9654; START</button>
     </div>
   </header>
 
@@ -540,7 +756,7 @@
       <div class="panel" style="flex:1 1 auto;">
         <div class="panel-head">
           <span class="title">&#9632; ACTIVE BOXES</span>
-          <span class="meta" id="box-count">4 UNITS</span>
+          <span class="meta" id="box-count">4/6 UNITS</span>
         </div>
         <div class="panel-body">
           <div class="boxes" id="box-list"><!-- injected by JS --></div>
@@ -583,7 +799,7 @@
 
     <!-- ---------- RIGHT COLUMN ---------- -->
     <section class="col">
-      <div class="panel">
+      <div class="panel" style="flex:none;">   <!-- POSITIONS 保持自然高度，不被压缩裁切 -->
         <div class="panel-head">
           <span class="title">&#9638; POSITIONS</span>
           <span class="meta">DEPARTMENTS</span>
@@ -592,7 +808,7 @@
           <div class="pos-list">
             <div class="pos-row">
               <div class="pos-left">
-                <span class="pos-dept c-Q-FIN">Q-FIN</span>
+                <span class="pos-dept c-Q-FIN">Q-FIN <span class="pos-state" id="st-Q-FIN">[--]</span></span>
                 <span class="pos-role">QUANT FINANCE</span>
               </div>
               <div class="pos-right">
@@ -602,7 +818,7 @@
             </div>
             <div class="pos-row">
               <div class="pos-left">
-                <span class="pos-dept c-Q-COM">Q-COM</span>
+                <span class="pos-dept c-Q-COM">Q-COM <span class="pos-state" id="st-Q-COM">[--]</span></span>
                 <span class="pos-role">QUANT COMMS</span>
               </div>
               <div class="pos-right">
@@ -612,7 +828,7 @@
             </div>
             <div class="pos-row">
               <div class="pos-left">
-                <span class="pos-dept c-Q-SNS">Q-SNS</span>
+                <span class="pos-dept c-Q-SNS">Q-SNS <span class="pos-state" id="st-Q-SNS">[--]</span></span>
                 <span class="pos-role">QUANT SENSING</span>
               </div>
               <div class="pos-right">
@@ -622,8 +838,8 @@
             </div>
           </div>
           <div class="pos-total">
-            <span>TOTAL DEPLOYED</span>
-            <span><b id="total-boxes">4</b> / 12 SLOTS</span>
+            <span>FIELD CAPACITY</span>
+            <span><b id="total-boxes">4</b> / 6 SLOTS</span>
           </div>
         </div>
       </div>
@@ -649,26 +865,31 @@
 
             <div>
               <div class="share-label">
-                <span>MARKET SHARE</span>
-                <b id="share-pct">46%</b>
+                <span>MARKET SHARE &middot; FUNDS</span>
+                <b id="share-pct">50%</b>
               </div>
               <div class="bar">
-                <div class="bar-fill" id="argus-bar" style="width:46%"></div>
+                <div class="bar-fill" id="argus-bar" style="width:50%"></div>
               </div>
               <div class="share-split">
-                <span class="you">YOU <b id="you-pct">54%</b></span>
-                <span class="rival">ARGUS <b id="argus-pct">46%</b></span>
+                <span class="you">YOU <b id="you-pct">50%</b></span>
+                <span class="rival">ARGUS <b id="argus-pct">50%</b></span>
               </div>
             </div>
 
             <div>
               <div class="share-label">
-                <span>YOUR NETWORK</span>
-                <b id="your-share-pct" style="color:var(--cyan)">54%</b>
+                <span>YOUR NETWORK &middot; CONTROL</span>
+                <b id="your-share-pct" style="color:var(--cyan)">50%</b>
               </div>
               <div class="bar">
-                <div class="bar-fill you" id="your-bar" style="width:54%"></div>
+                <div class="bar-fill you" id="your-bar" style="width:50%"></div>
               </div>
+            </div>
+
+            <div class="argus-note">
+              EAVESDROP ODDS <b>30%</b> ON HOLD &middot; TARGETS FIN/SNS END<br />
+              IDLE 15s &rarr; PLUNDER &middot; ENTANGLED PAIR MITIGATES
             </div>
           </div>
         </div>
@@ -680,7 +901,7 @@
   <section class="exchange">
     <div class="ex-title">
       EXCHANGE
-      <small>PREDICTION MARKET &middot; T+0</small>
+      <small>T+0 MARKET</small>
     </div>
 
     <div class="field">
@@ -701,21 +922,65 @@
       <span class="sub" id="stake-sub">RANGE WIDTH 80 PTS &middot; LEV 2.0&times;</span>
     </div>
 
+    <span class="mode-flag" id="mode-flag">PREDICT [LO&ndash;HI]</span>
+
     <div class="actions">
-      <button class="btn btn-bid" id="btn-bid">
-        BID (MEASURE &amp; QUOTE)
-        <small>Collapse &rarr; lock price</small>
+      <button class="btn btn-sense" id="btn-sense" disabled>
+        SENSE
+        <small>Q-SNS window</small>
       </button>
-      <button class="btn btn-offer" id="btn-offer">
-        OFFER (HOLD SUPERPOSED)
-        <small>Keep state undecided</small>
+      <button class="btn btn-bid" id="btn-measure" disabled>
+        MEASURE
+        <small>settle vs index</small>
+      </button>
+      <button class="btn btn-offer" id="btn-hold" disabled>
+        HOLD
+        <small>30% eavesdrop</small>
       </button>
     </div>
   </section>
 
   <div class="statusbar">
-    <span id="status-left">&#9679; AWAITING OPERATOR INPUT</span>
+    <span id="status-left">&#9679; STANDBY &middot; PRESS START TO BEGIN RUN</span>
     <span class="blink" id="status-right">Q-BUS NOMINAL &middot; NO BACKEND &middot; LOCAL SIM</span>
+  </div>
+
+  <!-- ============ ENDGAME MODAL (10 回合终局 · 四维评分) ============ -->
+  <div class="modal" id="modal" hidden>
+    <div class="modal-card">
+      <div class="modal-title">RUN COMPLETE &middot; 10/10 ROUNDS</div>
+      <div class="modal-sub">QUANTUM MONOPOLY WARS &middot; FINAL ASSESSMENT</div>
+
+      <div class="score-row">
+        <span>COMPOSURE</span>
+        <div class="score-bar"><i id="bar-composure"></i></div>
+        <b id="sv-composure">0</b>
+      </div>
+      <div class="score-row">
+        <span>ADAPTABILITY</span>
+        <div class="score-bar"><i id="bar-adapt"></i></div>
+        <b id="sv-adapt">0</b>
+      </div>
+      <div class="score-row">
+        <span>DISCIPLINE</span>
+        <div class="score-bar"><i id="bar-disc"></i></div>
+        <b id="sv-disc">0</b>
+      </div>
+      <div class="score-row">
+        <span>GREED</span>
+        <div class="score-bar"><i id="bar-greed"></i></div>
+        <b id="sv-greed">0</b>
+      </div>
+
+      <div class="modal-stats" id="modal-stats"></div>
+
+      <div class="modal-actions">
+        <button class="btn btn-bid" id="btn-restart" style="min-width:200px;">
+          RESTART RUN
+          <small>Reset field &middot; 10 new rounds</small>
+        </button>
+      </div>
+    </div>
   </div>
 
 </div>
@@ -728,13 +993,44 @@
 (function () {
   "use strict";
 
-  /* ---------------- DATA ---------------- */
-  var BOXES = [
-    { id: "MB-001", state: "SUPERPOSED", dept: "Q-FIN", psi: "|0.62\u27E9 + |0.38\u27E9", cap: 4200 },
-    { id: "MB-002", state: "ENTANGLED",  dept: "Q-COM", psi: "EPR pair with MB-004",   cap: 3100 },
-    { id: "MB-003", state: "CLASSICAL",  dept: "Q-FIN", psi: "decohered \u00B7 fixed",  cap: 2600 },
-    { id: "MB-004", state: "MEASURED",   dept: "Q-SNS", psi: "\u2192 collapsed to |1\u27E9", cap: 2600 }
-  ];
+  /* ---------------- DATA / GAME STATE (阶段3) ---------------- */
+  var DEPTS = ["Q-FIN", "Q-COM", "Q-SNS"];
+
+  var G = {
+    running: false,
+    round: 0,
+    MAX_ROUNDS: 10,
+    FIELD_CAP: 6,          // 场上容量（满则停止生成，提示清理 CLASSICAL）
+    boxes: [],             // {id,state,dept,cap,psi,pair,route}
+    nextId: 1,
+    funds: 50000,          // 玩家资金
+    share: 50,             // MARKET SHARE（黄）= 资金份额
+    network: 50,           // YOUR NETWORK（蓝）= 量子网络控制力
+    qkdAlarm: false,       // QKD 警报 -> MEASURE 置灰
+    senseUsed: false,      // 本回合已 SENSE（区间提示有效）
+    aiWeak: 0,             // AI 暴露后掠夺力下降的剩余回合
+    lastOp: 0,             // 玩家最后一次操作（15s 无操作 -> AI 掠夺）
+    stats: {
+      holds: 0, measures: 0, hits: 0, misses: 0, senses: 0, sells: 0,
+      alarms: 0, routeADetect: 0, routeBCollapse: 0, widthSum: 0, plunders: 0
+    }
+  };
+
+  function mkBox(id, state, dept, cap, psi, pair, route) {
+    return { id: id, state: state, dept: dept, cap: cap, psi: psi,
+             pair: pair || null, route: route || null };
+  }
+
+  // 初始 4 盒：1 SUPERPOSED(FIN) + 1 SUPERPOSED(SNS, 可 SENSE) + 路线A纠缠对(Q-COM+Q-FIN)
+  function seedBoxes() {
+    G.boxes = [
+      mkBox("MB-001", "SUPERPOSED", "Q-FIN", 4200, "|0.62\u27E9 + |0.38\u27E9"),
+      mkBox("MB-002", "SUPERPOSED", "Q-SNS", 3100, "|0.55\u27E9 + |0.45\u27E9"),
+      mkBox("MB-003", "ENTANGLED",  "Q-COM", 3100, "EPR anchor \u2194 MB-004 \u00B7 route A", "MB-004", "A"),
+      mkBox("MB-004", "ENTANGLED",  "Q-FIN", 4200, "EPR pair \u2194 MB-003 \u00B7 FIN safe end", "MB-003", "A")
+    ];
+    G.nextId = 5;
+  }
 
   var ARGUS_LINES = [
     "\u201CYour wavefunction is showing. I already priced it in.\u201D",
@@ -747,8 +1043,8 @@
   /* ---------------- SENSING WIRE（关键事件日志） ----------------
      行为约定（阶段1）：
        1. 容器高度固定 + overflow-y:auto，日志不撑开页面。
-       2. 新行插入底部，旧行向上顶；超过 WIRE_LIMIT 行即删除最旧行（FIFO）。
-       3. 启动只打印 2 行，之后不自动刷屏 —— 没有模拟日志的 setInterval。
+       2. 新行插入底部，旧行向上顶；超过 WIRE_LIMIT(6) 行即删除最旧行（FIFO）。
+       3. 启动打印 3 行基础日志，之后不自动刷屏 —— 没有模拟日志的 setInterval。
        4. 唯一定时器：每 5 秒就地刷新最后一行心跳文本（不新增行数）。
        5. 真实日志一律经 logEvent(tag, text, type) 写入。
 
@@ -763,18 +1059,21 @@
   var wireLog = [];        // 日志缓冲（超出 WIRE_LIMIT 自动丢弃最旧行）
   var wire = document.getElementById("wire");   // 日志容器（固定高度 + overflow-y:auto）
 
-  // type -> 颜色/高亮样式：normal=正常(青) / alert=警报(红) / settle=结算(绿)
+  // type -> 颜色/高亮样式：
+  //   normal=灰 / alert=警报红 / settle=结算绿 / state=状态青 / ai=AI琥珀 / warn=WARNING琥珀
   var LOG_STYLE = {
-    normal: { cls: "t-cyan",   row: "" },
+    normal: { cls: "t-dim",    row: "" },
     alert:  { cls: "t-red",    row: "ln-alert" },
     settle: { cls: "t-green",  row: "ln-settle" },
     state:  { cls: "t-cyan",   row: "ln-state" },
+    ai:     { cls: "t-amber",  row: "ln-ai" },
     warn:   { cls: "t-amber",  row: "ln-ai" }
   };
 
   /* 关键事件接口：阶段2状态机 / 窃听警报 / 测量结算统一走这里。
      tag  例：[SYS] [MKT] [QKD] [MB-001] [ARG]
-     type 例："normal" | "alert" | "settle"（未知 type 回退 normal） */
+     type 例："normal" | "alert" | "settle"（未知 type 回退 normal）
+     kind 固定为 "event"：真实事件行不会被心跳覆盖 */
   function logEvent(tag, text, type) {
     var st = LOG_STYLE[type] || LOG_STYLE.normal;
     wireLog.push({
@@ -782,7 +1081,8 @@
       tag: tag,
       msg: text,
       cls: st.cls,
-      row: st.row
+      row: st.row,
+      kind: "event"
     });
     // FIFO：最多保留 WIRE_LIMIT 行，超出删除最旧行，避免 DOM 堆积
     while (wireLog.length > WIRE_LIMIT) wireLog.shift();
@@ -805,24 +1105,41 @@
     wire.scrollTop = wire.scrollHeight;
   }
 
-  // 启动只打印 2 行，之后不再自动新增
+  // 启动打印 3 行基础日志（kind="intro"，之后不再新增）
   function seedWire() {
     wireLog = [];
-    logEvent("SYS", "sensing wire established \u00B7 channel OPEN", "normal");
-    logEvent("SYS", "console ready \u00B7 awaiting BID/OFFER", "normal");
+    var intro = [
+      ["SYS", "sensing wire established \u00B7 channel OPEN"],
+      ["SYS", "console ready \u00B7 press START \u00B7 10 rounds"],
+      ["MKT", "Q-INDEX 2077 feed online \u00B7 spread 0.41%"]
+    ];
+    for (var i = 0; i < intro.length; i++) {
+      wireLog.push({
+        ts: clock(),
+        tag: intro[i][0],
+        msg: intro[i][1],
+        cls: "t-dim",
+        row: "",
+        kind: "intro"
+      });
+    }
+    renderWire();
   }
 
   // 心跳：每 5 秒【就地改写】最后一行文本，不新增行数、不堆积
   function heartbeat() {
+    if (!G.running) return;                    // START/STOP 冻结全部
     if (!wireLog.length) return;
     var last = wireLog[wireLog.length - 1];
-    // 只改写心跳行；若最后一行是真实事件（状态/警报/结算），保持不动
-    if (last.row !== "ln-hb" && last.tag !== "SYS") return;
+    // 只改写 intro/心跳行；真实事件行（状态/警报/结算）保持不动
+    if (last.kind !== "intro" && last.kind !== "hb") return;
     last.ts = clock();
-    last.tag = "SYS";
+    last.tag = "MKT";
     last.cls = "t-dim";
     last.row = "ln-hb";
-    last.msg = "coherence " + rnd(98.2, 99.7).toFixed(1) + "% \u00B7 link stable";
+    last.kind = "hb";
+    last.msg = "coherence " + rnd(97.8, 99.6).toFixed(1) +
+               "% \u00B7 link stable \u00B7 Q-INDEX tick";
     renderWire();   // 行数不变，仅替换文本
   }
 
@@ -849,11 +1166,12 @@
   }
   function logAIPenalty(amount) {                            // AI 受罚补偿（琥珀）
     logEvent("ARG", "ARGUS PENALTY \u00B7 unfair quote \u00B7 compensation $" +
-             fmt(amount), "warn");
+             fmt(amount), "ai");
   }
 
-  // 暴露给阶段2（状态机/QKD/测量事件直接调用）
-  window.QMBW = { logEvent: logEvent, limit: WIRE_LIMIT };
+  // 暴露给外部调试 / 后续阶段接入
+  window.QMBW = { logEvent: logEvent, G: G, start: startGame, stop: stopGame,
+                  limit: WIRE_LIMIT };
 
   /* ---------------- HELPERS ---------------- */
   function $(sel) { return document.querySelector(sel); }
@@ -869,10 +1187,26 @@
   function renderBoxes() {
     var host = $("#box-list");
     host.innerHTML = "";
-    BOXES.forEach(function (b) {
+    G.boxes.forEach(function (b) {
       var card = document.createElement("div");
       card.className = "box-card";
       card.setAttribute("data-state", b.state);
+
+      var routeTag = b.route
+        ? '<span class="route-tag">ROUTE ' + b.route +
+          (b.dept === "Q-COM" ? " ANCHOR" : "") + '</span>'
+        : "";
+
+      // CLASSICAL：可出售（回收资金）或保留（占位 + 维护费）
+      var actions = "";
+      if (b.state === "CLASSICAL") {
+        actions =
+          '<div class="card-actions">' +
+            '<button class="mini-btn" data-sell="' + b.id + '">SELL +$' + fmt(b.cap) + '</button>' +
+            '<span class="keep-note">or keep \u00B7 $80/rnd maintenance</span>' +
+          '</div>';
+      }
+
       card.innerHTML =
         '<div class="row1">' +
           '<span class="box-id">' + b.id + '</span>' +
@@ -880,27 +1214,564 @@
         '</div>' +
         '<div class="row2">' +
           '<span class="dept-tag dept-' + b.dept + '">' + b.dept + '</span>' +
+          routeTag +
           '<span class="box-id" style="font-size:11px;color:var(--text-dim)">$' + fmt(b.cap) + '</span>' +
         '</div>' +
-        '<div class="psi">PSI &middot; <span class="v">' + b.psi + '</span></div>';
+        '<div class="psi">PSI &middot; <span class="v">' + b.psi + '</span></div>' +
+        actions;
 
       card.addEventListener("click", function () {
-        // 仅聚焦，不写日志（点击不是状态变化，日志区保持安静）
-        setStatus("FOCUSED " + b.id + " \u00B7 " + b.state);
+        setStatus("FOCUSED " + b.id + " \u00B7 " + b.state + " \u00B7 " + b.dept +
+                  (b.pair ? " \u00B7 PAIR " + b.pair : ""));
       });
       host.appendChild(card);
     });
-    $("#box-count").textContent = BOXES.length + " UNITS";
+
+    // SELL 按钮（事件委托）
+    host.querySelectorAll("[data-sell]").forEach(function (btn) {
+      btn.addEventListener("click", function (ev) {
+        ev.stopPropagation();
+        sellBox(btn.getAttribute("data-sell"));
+      });
+    });
+
+    // 容量提示：满则红字提示清理 CLASSICAL
+    var n = G.boxes.length;
+    var cnt = $("#box-count");
+    if (n >= G.FIELD_CAP) {
+      cnt.textContent = n + "/" + G.FIELD_CAP + " FULL \u00B7 SELL CLASSICAL";
+      cnt.classList.add("full-flag");
+    } else {
+      cnt.textContent = n + "/" + G.FIELD_CAP + " UNITS";
+      cnt.classList.remove("full-flag");
+    }
   }
 
   function renderPositions() {
     var counts = { "Q-FIN": 0, "Q-COM": 0, "Q-SNS": 0 };
-    BOXES.forEach(function (b) { if (counts[b.dept] !== undefined) counts[b.dept]++; });
+    var states = { "Q-FIN": [], "Q-COM": [], "Q-SNS": [] };
+    G.boxes.forEach(function (b) {
+      if (counts[b.dept] !== undefined) {
+        counts[b.dept]++;
+        if (states[b.dept].indexOf(b.state) < 0) states[b.dept].push(b.state);
+      }
+    });
     Object.keys(counts).forEach(function (k) {
       var el = document.getElementById("cnt-" + k);
       if (el) el.textContent = counts[k];
+      // 部门 [状态]，如 Q-SNS [ENTANGLED]
+      var st = document.getElementById("st-" + k);
+      if (st) st.textContent = "[" + (states[k].length ? states[k].join("/") : "--") + "]";
     });
-    $("#total-boxes").textContent = BOXES.length;
+    $("#total-boxes").textContent = G.boxes.length;
+    updateModeFlag();
+  }
+
+  /* ================= GAME ENGINE (阶段3 完整规则) =================
+     盒子规则   : 每回合生成 2 盒（70% SUPERPOSED / 20% ENTANGLED / 10% CLASSICAL），
+                  场上容量 6，满则停止生成并提示清理 CLASSICAL。
+     CLASSICAL  : SELL 回收资金 / 保留占位 + $80/回合维护费。
+     纠缠路线   : A = Q-COM 锚点 + Q-FIN（被窃听 -> 检测 + AI 罚款 + 玩家补偿 + FIN 安全）
+                  B = 双 Q-SNS（安全回合 -> 强降噪精确窗口；被窃听 -> 双盒坍缩 + AI 暴露）
+                  单放 ENTANGLED 无配对 -> 等同 SUPERPOSED + WARNING 日志。
+     部门       : Q-FIN 预测结算 / Q-COM 路线A锚点(E91检测) / Q-SNS SENSE 降噪。
+     AI         : HOLD 时 30% 窃听（攻 FIN 端或 SNS 端）；15s 无操作 -> 掠夺，纠缠对减缓。
+     双轴       : MARKET SHARE(黄)=资金份额 / YOUR NETWORK(蓝)=网络控制力。
+     终局       : 10 回合 -> 四维评分 Composure / Adaptability / Discipline / Greed。
+  ================================================================== */
+
+  function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+  function countState(s) {
+    return G.boxes.filter(function (b) { return b.state === s; }).length;
+  }
+  function hasQuantum() {
+    return G.boxes.some(function (b) {
+      return b.state === "SUPERPOSED" || b.state === "ENTANGLED";
+    });
+  }
+  function currentIndex() { return series[series.length - 1].v; }
+
+  // 完整纠缠对（两端仍为 ENTANGLED 且路线一致）
+  function pairOf(route) {
+    var e = G.boxes.filter(function (b) {
+      return b.state === "ENTANGLED" && b.route === route;
+    });
+    for (var i = 0; i < e.length; i++) {
+      for (var j = 0; j < e.length; j++) {
+        if (i !== j && e[i].pair === e[j].id) return [e[i], e[j]];
+      }
+    }
+    return null;
+  }
+  function anyPair() { return !!pairOf("A") || !!pairOf("B"); }
+
+  function adjustShare(d) { G.share = clamp(G.share + d, 5, 95); applyShare(); }
+  function adjustNetwork(d) { G.network = clamp(G.network + d, 5, 95); applyShare(); }
+
+  // HUD 统一刷新
+  function syncHUD() {
+    renderBoxes();
+    renderPositions();
+    updateRoundUI();
+    applyShare();
+    updateButtons();
+  }
+  function updateRoundUI() {
+    $("#tm-round").textContent = "ROUND " + G.round + "/" + G.MAX_ROUNDS;
+    $("#tm-funds").textContent = "$" + fmt(G.funds);
+  }
+
+  function updateButtons() {
+    var run = G.running;
+    var qSnsQ = G.boxes.some(function (b) {
+      return b.dept === "Q-SNS" && (b.state === "SUPERPOSED" || b.state === "ENTANGLED");
+    });
+    var m = $("#btn-measure"), s = $("#btn-sense"), h = $("#btn-hold");
+
+    h.disabled = !run;
+    h.title = run ? "HOLD superposed \u00B7 30% ARGUS eavesdrop risk" : "PRESS START";
+
+    s.disabled = !run || !qSnsQ;
+    s.title = !run ? "PRESS START"
+                   : (qSnsQ ? "SENSE \u00B7 narrow the window (Q-SNS)"
+                            : "NO Q-SNS QUANTUM BOX");
+
+    m.disabled = !run || G.qkdAlarm;
+    m.title = !run ? "PRESS START"
+                   : (G.qkdAlarm ? "QKD ALARM \u00B7 MEASURE LOCKED"
+                                 : "Settle [LO\u2013HI] against live Q-INDEX");
+
+    var flag = $("#qkd-flag");
+    if (G.qkdAlarm) flag.removeAttribute("hidden");
+    else flag.setAttribute("hidden", "");
+  }
+
+  function updateModeFlag() {
+    var el = $("#mode-flag");
+    if (!el) return;
+    el.className = "mode-flag";
+    if (G.senseUsed) {
+      el.textContent = "SENSE ACTIVE";
+      el.classList.add("sensed");
+    } else if (!hasQuantum()) {
+      el.textContent = "BLIND \u00B7 NO HINT";      // 全 CLASSICAL -> 盲猜
+      el.classList.add("blind");
+    } else {
+      el.textContent = "PREDICT [LO\u2013HI]";
+    }
+  }
+
+  /* ---------------- 盒子生成 ---------------- */
+  function rollState() {
+    var r = Math.random();                     // 70 / 20 / 10（常规掷点）
+    return r < 0.70 ? "SUPERPOSED" : (r < 0.90 ? "ENTANGLED" : "CLASSICAL");
+  }
+
+  function newBox(state) {
+    var id = "MB-" + ("00" + G.nextId++).slice(-3);
+    var dept, psi, cap;
+    if (state === "SUPERPOSED") {
+      dept = Math.random() < 0.55 ? "Q-FIN" : "Q-SNS";
+      psi = "|0." + Math.floor(rnd(40, 62)) + "\u27E9 + |0." + Math.floor(rnd(38, 60)) + "\u27E9";
+      cap = Math.round(rnd(2600, 4400) / 100) * 100;
+    } else if (state === "ENTANGLED") {
+      dept = "?";                              // 由纠缠路线决定
+      psi = "EPR pending \u00B7 pairing\u2026";
+      cap = Math.round(rnd(3000, 4600) / 100) * 100;
+    } else {
+      dept = DEPTS[Math.floor(Math.random() * DEPTS.length)];
+      psi = "decohered \u00B7 fixed";
+      cap = Math.round(rnd(1800, 2800) / 100) * 100;
+    }
+    return mkBox(id, state, dept, cap, psi);
+  }
+
+  function generateRound() {
+    var free = G.FIELD_CAP - G.boxes.length;
+    if (free <= 0) {
+      var nc = countState("CLASSICAL");
+      logEvent("SYS", "SLOT FULL " + G.boxes.length + "/" + G.FIELD_CAP +
+               (nc ? " \u00B7 SELL CLASSICAL to free capacity" : " \u00B7 no spawn"), "alert");
+      return;
+    }
+    var want = Math.min(2, free);
+    // 常规回合：每盒独立掷点 70% SUPERPOSED / 20% ENTANGLED / 10% CLASSICAL（rollState）。
+    // 纠缠对生成事件（25%）：本回合两盒直接结为纠缠对 -> 路线A/B，
+    //   否则掷出的单放 ENTANGLED 无配对 -> 按规则等同 SUPERPOSED + WARNING。
+    var pairEvent = (want === 2) && (Math.random() < 0.25);
+    var states = [];
+    for (var i = 0; i < want; i++) states.push(pairEvent ? "ENTANGLED" : rollState());
+
+    var made = states.map(function (st) { return newBox(st); });
+    var ents = made.filter(function (b) { return b.state === "ENTANGLED"; });
+
+    if (ents.length === 2) {
+      var route = Math.random() < 0.5 ? "A" : "B";
+      if (route === "A") { ents[0].dept = "Q-COM"; ents[1].dept = "Q-FIN"; }
+      else { ents[0].dept = "Q-SNS"; ents[1].dept = "Q-SNS"; }
+      ents[0].pair = ents[1].id; ents[1].pair = ents[0].id;
+      ents[0].route = route; ents[1].route = route;
+      ents[0].psi = "EPR \u2194 " + ents[1].id + " \u00B7 route " + route;
+      ents[1].psi = "EPR \u2194 " + ents[0].id + " \u00B7 route " + route;
+      logEvent(ents[0].id, "ENTANGLED PAIR formed \u00B7 route " + route + " \u00B7 " +
+               ents[0].dept + " + " + ents[1].dept, "state");
+    } else if (ents.length === 1) {
+      // 单放 ENTANGLED 无配对 -> 等同 SUPERPOSED + WARNING
+      var e = ents[0];
+      e.state = "SUPERPOSED";
+      e.dept = Math.random() < 0.55 ? "Q-FIN" : "Q-SNS";
+      e.psi = "|0.50\u27E9 + |0.50\u27E9 \u00B7 re-opened";
+      logEvent(e.id, "WARNING lone ENTANGLED without pair \u2192 treated as SUPERPOSED", "warn");
+    }
+
+    made.forEach(function (b) {
+      G.boxes.push(b);
+      logEvent(b.id, "BOX SPAWNED \u00B7 " + b.dept + " \u00B7 " + b.state, "state");
+    });
+  }
+
+  /* ---------------- 回合推进（每 6s，受 START/STOP 冻结） ---------------- */
+  function roundTick() {
+    if (!G.running) return;
+
+    // QKD 警报在新回合解除（重新分发密钥）
+    if (G.qkdAlarm) {
+      G.qkdAlarm = false;
+      logEvent("QKD", "new key pair distributed \u00B7 alarm cleared", "normal");
+    }
+
+    // 1) 归档已测量盒子（结算完成 -> 释放槽位）
+    var done = G.boxes.filter(function (b) { return b.state === "MEASURED"; });
+    if (done.length) {
+      G.boxes = G.boxes.filter(function (b) { return b.state !== "MEASURED"; });
+      done.forEach(function (b) {
+        logEvent(b.id, "archived \u00B7 settlement closed \u00B7 slot freed", "normal");
+      });
+    }
+
+    // 2) 保留 CLASSICAL 的维护费（占位成本）
+    var cls = countState("CLASSICAL");
+    if (cls) {
+      var fee = cls * 80;
+      G.funds -= fee;
+      logEvent("MKT", "MAINTENANCE \u00B7 " + cls + " CLASSICAL kept \u00B7 -$" + fmt(fee), "normal");
+    }
+
+    // 3) 回合推进 -> 10 回合终局
+    G.round++;
+    if (G.round > G.MAX_ROUNDS) { endGame(); return; }
+
+    // 4) 每回合自动生成 2 盒（容量 6）
+    generateRound();
+    if (G.aiWeak > 0) G.aiWeak--;
+    G.senseUsed = false;
+
+    syncHUD();
+    setStatus("ROUND " + G.round + "/" + G.MAX_ROUNDS +
+              " \u00B7 FIELD " + G.boxes.length + "/" + G.FIELD_CAP);
+  }
+
+  /* ---------------- 窃听解析（HOLD 时 30% 触发） ---------------- */
+  function resolveEavesdrop() {
+    G.stats.alarms++;
+    G.qkdAlarm = true;                       // -> MEASURE 置灰
+
+    var routeA = pairOf("A");                // FIN 端（Q-COM 锚点保护）
+    var routeB = pairOf("B");                // SNS 端
+    var roll = Math.random();
+
+    if (routeA && roll < 0.45) {
+      // 路线A：Q-COM 检测异常 -> 警报红 + AI 罚款 + 玩家补偿 + FIN 盒安全
+      logEvent("QKD", "EAVESDROP on FIN end \u00B7 Q-COM anchor DETECTED anomaly \u00B7 E91 key discarded", "alert");
+      logEvent("ARG", "ARGUS PENALTY \u00B7 intercept exposed \u00B7 fine $" +
+               fmt(3000) + " \u00B7 player compensated", "ai");
+      logEvent(routeA[1].id, "SAFE \u00B7 FIN end shielded by Q-COM anchor \u00B7 no collapse", "settle");
+      G.funds += 3000;
+      G.stats.routeADetect++;
+      adjustShare(+4);                       // AI 份额下降
+      adjustNetwork(+3);
+      G.aiWeak = 2;                          // AI 暴露 -> 掠夺力下降
+    } else if (routeB && roll < 0.80) {
+      // 路线B：警报 + AI 暴露掠夺力下降 + 双盒坍缩 CLASSICAL + 降噪失效
+      logEvent("QKD", "EAVESDROP on SNS end \u00B7 intercept-resume detected", "alert");
+      routeB.forEach(function (b) {
+        var prev = b.state;
+        b.state = "CLASSICAL"; b.pair = null; b.route = null;
+        b.psi = "decohered \u00B7 eavesdropped";
+        logBoxState(b.id, prev, "CLASSICAL");
+      });
+      logEvent("ARG", "ARGUS EXPOSED \u00B7 plunder power dropped for 2 rounds", "ai");
+      G.stats.routeBCollapse++;
+      G.aiWeak = 2;
+      G.senseUsed = false;
+      adjustNetwork(-7);
+      adjustShare(-2);
+    } else {
+      // 攻击普通叠加盒 -> 坍缩 CLASSICAL
+      var t = G.boxes.filter(function (b) {
+        return b.state === "SUPERPOSED" && (b.dept === "Q-FIN" || b.dept === "Q-SNS");
+      })[0];
+      if (t) {
+        var p = t.state;
+        t.state = "CLASSICAL";
+        t.psi = "decohered \u00B7 eavesdropped";
+        logBoxState(t.id, p, "CLASSICAL");
+        logEvent("QKD", "EAVESDROP \u00B7 " + t.id + " collapsed to CLASSICAL", "alert");
+        adjustNetwork(-3);
+        adjustShare(-1.5);
+      } else {
+        logEvent("QKD", "EAVESDROP \u00B7 no quantum target \u00B7 key discarded", "alert");
+      }
+    }
+    updateButtons();
+  }
+
+  /* ---------------- 玩家动作 ---------------- */
+  // SENSE：Q-SNS 有量子盒时可点 -> 缩小区间提示，再点 MEASURE 猜区间
+  function doSense() {
+    if (!G.running) return;
+    var qSns = G.boxes.filter(function (b) {
+      return b.dept === "Q-SNS" && (b.state === "SUPERPOSED" || b.state === "ENTANGLED");
+    });
+    if (!qSns.length) return;
+
+    G.lastOp = Date.now();
+    G.stats.senses++;
+
+    var idx = currentIndex();
+    var strong = !!pairOf("B");              // 路线B 完好 -> 强降噪
+    var width;
+    if (strong) {
+      width = rnd(10, 18);                   // 大幅缩小（精确值）
+      logEvent("Q-SNS", "ENSEMBLE SENSE \u00B7 route B strong denoise \u00B7 \u03C3\u00D70.22 \u00B7 precise window", "settle");
+      adjustNetwork(+4);
+      adjustShare(+1);
+    } else {
+      width = rnd(28, 42);                   // 单盒轻微降噪
+      logEvent("Q-SNS", "SENSE \u00B7 single sensor mild denoise \u00B7 \u03C3\u00D70.55", "settle");
+      adjustNetwork(+1.2);
+    }
+    var lo = Math.round(idx - width / 2), hi = Math.round(idx + width / 2);
+    $("#lo").value = lo;
+    $("#hi").value = hi;
+    G.senseUsed = true;
+    recalcStake();
+    syncHUD();
+    setStatus("SENSE WINDOW [" + lo + " \u2013 " + hi + "] \u00B7 NOW MEASURE");
+    pulseQuote();
+  }
+
+  // MEASURE：以 [LO,HI] 对 Q-INDEX 结算（QKD 警报时置灰不可点）
+  function doMeasure() {
+    if (!G.running || G.qkdAlarm) return;
+    var r = recalcStake();
+    if (r.width <= 0) { setStatus("INVALID RANGE \u00B7 HI MUST EXCEED LO"); return; }
+
+    G.lastOp = Date.now();
+    G.stats.measures++;
+    G.stats.widthSum += r.width;
+
+    var idx = currentIndex();
+    var hit = idx >= r.lo && idx <= r.hi;
+    if (hit) G.stats.hits++; else G.stats.misses++;
+
+    var blind = !hasQuantum();               // 全 CLASSICAL/空 -> 盲猜模式
+
+    // 坍缩一个叠加盒（优先 Q-FIN，其次 Q-SNS）
+    var target =
+      G.boxes.filter(function (b) { return b.dept === "Q-FIN" && b.state === "SUPERPOSED"; })[0] ||
+      G.boxes.filter(function (b) { return b.dept === "Q-SNS" && b.state === "SUPERPOSED"; })[0];
+    if (target) {
+      var prev = target.state;
+      target.state = "MEASURED";
+      target.psi = "\u2192 collapsed \u00B7 quote locked";
+      logBoxState(target.id, prev, "MEASURED");
+    }
+
+    var payout = hit ? Math.round(r.stake * 1.2) : -r.stake;
+    G.funds += payout;
+    adjustShare(hit ? +2.5 : -2.5);
+    adjustNetwork(hit ? +1 : -1);
+
+    if (blind) {
+      logEvent("MKT", "BLIND GUESS \u00B7 no quantum hint \u00B7 idx " + idx.toFixed(1) +
+               (hit ? " \u00B7 HIT +" : " \u00B7 MISS -") + "$" + fmt(Math.abs(payout)),
+               hit ? "settle" : "alert");
+    } else {
+      logSettlement(hit, "\u00B7 idx " + idx.toFixed(1) + " \u00B7 " +
+                     (hit ? "+" : "-") + "$" + fmt(Math.abs(payout)));
+    }
+
+    G.senseUsed = false;
+    syncHUD();
+    setStatus((hit ? "SETTLEMENT WIN " : "SETTLEMENT MISS ") + "\u00B7 IDX " +
+              idx.toFixed(1) + " \u00B7 " + (hit ? "+" : "-") + "$" + fmt(Math.abs(payout)));
+    pulseQuote();
+  }
+
+  // HOLD：保持叠加 -> 30% 概率被 ARGUS 窃听
+  function doHold() {
+    if (!G.running) return;
+    G.lastOp = Date.now();
+    G.stats.holds++;
+
+    if (Math.random() < 0.30) {
+      resolveEavesdrop();
+      setStatus("HOLD \u00B7 INTERCEPT DETECTED \u00B7 QKD ALARM");
+    } else {
+      logEvent("SYS", "HOLD \u00B7 state kept \u00B7 intercept clear \u00B7 channel clean", "state");
+      adjustNetwork(+0.4);
+      setStatus("HOLD \u00B7 SUPERPOSITION MAINTAINED");
+    }
+    syncHUD();
+    pulseQuote();
+  }
+
+  // 出售 CLASSICAL：回收资金 + 释放槽位
+  function sellBox(id) {
+    if (!G.running) { setStatus("PRESS START \u00B7 TRADING FROZEN"); return; }
+    var idx = -1;
+    for (var i = 0; i < G.boxes.length; i++) {
+      if (G.boxes[i].id === id) { idx = i; break; }
+    }
+    if (idx < 0) return;
+    var b = G.boxes[idx];
+    if (b.state !== "CLASSICAL") return;
+
+    G.boxes.splice(idx, 1);
+    G.funds += b.cap;
+    G.stats.sells++;
+    G.lastOp = Date.now();
+    adjustShare(+1);
+    logEvent(b.id, "SOLD \u00B7 reclaimed $" + fmt(b.cap) + " \u00B7 slot freed", "settle");
+    syncHUD();
+    setStatus("SOLD " + b.id + " \u00B7 +$" + fmt(b.cap));
+  }
+
+  /* ---------------- 15s 无操作 -> AI 掠夺（纠缠对减缓） ---------------- */
+  function idleTick() {
+    if (!G.running) return;
+    if (Date.now() - G.lastOp < 15000) return;
+    G.lastOp = Date.now();
+    G.stats.plunders++;
+
+    var pair = anyPair();
+    var mult = (G.aiWeak > 0 ? 0.5 : 1);            // AI 暴露 -> 掠夺力下降
+    var sLoss = (pair ? 0.8 : 1.6) * mult;          // 纠缠对减缓损失
+    var nLoss = (pair ? 1.0 : 2.0) * mult;
+
+    adjustShare(-sLoss);
+    adjustNetwork(-nLoss);
+    logEvent("ARG", "ARGUS PLUNDER \u00B7 idle 15s \u00B7 share -" + sLoss.toFixed(1) +
+             " net -" + nLoss.toFixed(1) +
+             (pair ? " \u00B7 entangled pair mitigated" : "") +
+             (G.aiWeak > 0 ? " \u00B7 AI weakened" : ""), "ai");
+    setStatus("IDLE PENALTY \u00B7 ARGUS PLUNDERED");
+  }
+
+  /* ---------------- START / STOP（冻结全部） ---------------- */
+  function startGame() {
+    if (G.running) return;
+    if (G.round >= G.MAX_ROUNDS) { setStatus("RUN COMPLETE \u00B7 PRESS RESTART"); return; }
+    G.running = true;
+    G.lastOp = Date.now();
+    logEvent("SYS", (G.round === 0 ? "GAME START" : "RESUME") + " \u00B7 round " +
+             Math.max(G.round, 1) + "/" + G.MAX_ROUNDS, "state");
+    if (G.round === 0) roundTick();               // 立即推进第 1 回合
+    updateRunBtn();
+    updateButtons();
+    setStatus("RUNNING \u00B7 ROUND " + G.round + "/" + G.MAX_ROUNDS);
+  }
+
+  function stopGame() {
+    if (!G.running) return;
+    G.running = false;
+    logEvent("SYS", "STOP \u00B7 ALL PROCESSES FROZEN \u00B7 round " +
+             G.round + "/" + G.MAX_ROUNDS, "normal");
+    updateRunBtn();
+    updateButtons();
+    setStatus("FROZEN \u00B7 PRESS START TO RESUME");
+  }
+
+  function updateRunBtn() {
+    var b = $("#btn-run");
+    if (G.running) {
+      b.className = "top-btn stop";
+      b.innerHTML = "&#9632; STOP";
+    } else {
+      b.className = "top-btn start";
+      b.innerHTML = "&#9654; START";
+    }
+  }
+
+  /* ---------------- 10 回合终局：四维评分 ---------------- */
+  function endGame() {
+    G.running = false;
+    G.round = G.MAX_ROUNDS;
+    logEvent("SYS", "RUN COMPLETE \u00B7 10/10 ROUNDS \u00B7 FINAL SCORES LOCKED", "settle");
+    updateRunBtn();
+    updateButtons();
+
+    var s = G.stats;
+    var plainAlarm = Math.max(0, s.alarms - s.routeADetect - s.routeBCollapse);
+    // COMPOSURE：扛住警报/坍缩，路线A检测加分
+    var composure = clamp(Math.round(
+      100 - 7 * s.routeBCollapse - 4 * plainAlarm - 2 * s.plunders + 8 * s.routeADetect), 0, 100);
+    // ADAPTABILITY：用过的动作种类（SENSE/MEASURE/HOLD/SELL）
+    var used = (s.senses > 0 ? 1 : 0) + (s.measures > 0 ? 1 : 0) +
+               (s.holds > 0 ? 1 : 0) + (s.sells > 0 ? 1 : 0);
+    var adapt = Math.round(used / 4 * 100);
+    // DISCIPLINE：命中率
+    var disc = s.measures ? Math.round(100 * s.hits / s.measures) : 50;
+    // GREED：平均区间宽度（越宽越贪）
+    var avgW = s.measures ? s.widthSum / s.measures : 80;
+    var greed = clamp(Math.round((avgW - 30) / 170 * 100), 0, 100);
+
+    $("#bar-composure").style.width = composure + "%";
+    $("#bar-adapt").style.width = adapt + "%";
+    $("#bar-disc").style.width = disc + "%";
+    $("#bar-greed").style.width = greed + "%";
+    $("#sv-composure").textContent = composure;
+    $("#sv-adapt").textContent = adapt;
+    $("#sv-disc").textContent = disc;
+    $("#sv-greed").textContent = greed;
+
+    $("#modal-stats").innerHTML =
+      "<span>HITS <b>" + s.hits + "/" + s.measures + "</b></span>" +
+      "<span>SENSES <b>" + s.senses + "</b></span>" +
+      "<span>HOLDS <b>" + s.holds + "</b></span>" +
+      "<span>SELLS <b>" + s.sells + "</b></span>" +
+      "<span>ALARMS <b>" + s.alarms + "</b></span>" +
+      "<span>PLUNDERS <b>" + s.plunders + "</b></span>";
+
+    $("#modal").removeAttribute("hidden");
+    setStatus("RUN COMPLETE \u00B7 FINAL SCORES");
+  }
+
+  function restartRun() {
+    $("#modal").setAttribute("hidden", "");
+    G.round = 0;
+    G.funds = 50000;
+    G.share = 50;
+    G.network = 50;
+    G.qkdAlarm = false;
+    G.senseUsed = false;
+    G.aiWeak = 0;
+    G.lastOp = Date.now();
+    G.stats = { holds: 0, measures: 0, hits: 0, misses: 0, senses: 0, sells: 0,
+                alarms: 0, routeADetect: 0, routeBCollapse: 0, widthSum: 0, plunders: 0 };
+    seedBoxes();
+    seedSeries();
+    seedWire();
+    $("#lo").value = 2040;
+    $("#hi").value = 2120;
+    recalcStake();
+    syncHUD();
+    updateRunBtn();
+    drawChart();
+    $("#cv-num").textContent = currentIndex().toFixed(1);
+    logEvent("SYS", "NEW RUN ARMED \u00B7 press START", "state");
+    setStatus("NEW RUN \u00B7 PRESS START");
   }
 
   /* ---------------- CHART (Canvas) ---------------- */
@@ -1047,8 +1918,10 @@
   }
 
   function tickChart() {
+    if (!G.running) return;                    // START/STOP 冻结全部（含图表）
+    var amp = 11 + G.round * 1.2;              // 波动随回合放大
     var last = series[series.length - 1].v;
-    var next = last + rnd(-7, 7.3);
+    var next = last + rnd(-amp, amp * 1.04);
     series.push({ v: next, band: rnd(6, 16) });
     if (series.length > MAX_POINTS) series.shift();
     drawChart();
@@ -1071,7 +1944,8 @@
     var hi = parseFloat($("#hi").value) || 0;
     var width = Math.max(0, hi - lo);
     var lev = 2.0;
-    var stake = Math.round((width * 156.25) * (lev / 2) + 500);
+    // 默认 LO 2040 / HI 2120 -> 宽 80 点 -> $12,500（与需求一致）
+    var stake = Math.round(width * 156.25);
     if (!isFinite(stake) || width === 0) stake = stakeBase;
 
     $("#stake-val").textContent = fmt(stake);
@@ -1081,55 +1955,23 @@
   }
 
   function bindExchange() {
-    $("#lo").addEventListener("input", recalcStake);
-    $("#hi").addEventListener("input", recalcStake);
-
-    $("#btn-bid").addEventListener("click", function () {
-      var r = recalcStake();
-      if (r.width <= 0) {
-        setStatus("INVALID RANGE \u00B7 HI MUST EXCEED LO");
-        return;
-      }
-      var pick = BOXES[Math.floor(Math.random() * BOXES.length)];
-      var prev = pick.state;
-      pick.state = "MEASURED";
-      pick.psi = "\u2192 collapsed \u00B7 quote locked";
-      renderBoxes();
-      renderPositions();
-
-      // 关键事件（用户真实动作触发）：测量状态变化 + 本周期预测结算
-      logBoxState(pick.id, prev, "MEASURED");
-
-      var index = 2040 + Math.random() * 80;   // 模拟本周期 Q-INDEX 落点
-      var hit = index >= r.lo && index <= r.hi;
-      logSettlement(hit, "\u00B7 idx " + index.toFixed(1));
-
-      // QKD 窃听警报 / AI 受罚补偿：阶段2由真实事件触发，此处不随机刷屏
-
-      setStatus("BID EXECUTED \u00B7 " + pick.id + " MEASURED \u00B7 STAKE $" + fmt(r.stake));
-      bumpShare(r.stake > 0 ? +1 : 0);
-      pulseQuote();
+    $("#lo").addEventListener("input", function () {
+      G.senseUsed = false; recalcStake(); updateModeFlag();
+    });
+    $("#hi").addEventListener("input", function () {
+      G.senseUsed = false; recalcStake(); updateModeFlag();
     });
 
-    $("#btn-offer").addEventListener("click", function () {
-      var r = recalcStake();
-      var pick = BOXES[Math.floor(Math.random() * BOXES.length)];
-      var prev = pick.state;
-      if (pick.state === "MEASURED" || pick.state === "CLASSICAL") {
-        pick.state = "SUPERPOSED";
-        pick.psi = "|0.50\u27E9 + |0.50\u27E9 \u00B7 re-opened";
-      } else {
-        pick.state = "ENTANGLED";
-        pick.psi = "held \u00B7 nonlocal quote pending";
-      }
-      renderBoxes();
-      renderPositions();
+    // 三键：SENSE（Q-SNS 提示）/ MEASURE（结算）/ HOLD（保持叠加 -> 30% 窃听）
+    $("#btn-sense").addEventListener("click", doSense);
+    $("#btn-measure").addEventListener("click", doMeasure);
+    $("#btn-hold").addEventListener("click", doHold);
 
-      // 关键事件：状态变化（叠加/纠缠，未测量）
-      logBoxState(pick.id, prev, pick.state);
-      setStatus("OFFER POSTED \u00B7 " + pick.id + " HELD " + pick.state);
-      pulseQuote();
+    // START / STOP 冻结全部
+    $("#btn-run").addEventListener("click", function () {
+      if (G.running) stopGame(); else startGame();
     });
+    $("#btn-restart").addEventListener("click", restartRun);
   }
 
   function pulseQuote() {
@@ -1138,25 +1980,18 @@
     setTimeout(function () { el.style.borderLeftColor = "var(--amber)"; }, 500);
   }
 
-  /* ---------------- ARGUS AI ---------------- */
-  var argusShare = 46;
-
-  function bumpShare(delta) {
-    argusShare = Math.max(12, Math.min(88, argusShare - delta + rnd(-2, 3)));
-    applyShare();
-  }
-
+  /* ---------------- ARGUS AI（双轴：资金份额 / 网络控制力） ---------------- */
   function applyShare() {
-    var you = 100 - argusShare;
-    $("#argus-bar").style.width = argusShare + "%";
-    $("#your-bar").style.width = you + "%";
-    $("#share-pct").textContent = Math.round(argusShare) + "%";
-    $("#you-pct").textContent = Math.round(you) + "%";
-    $("#argus-pct").textContent = Math.round(argusShare) + "%";
-    $("#your-share-pct").textContent = Math.round(you) + "%";
+    $("#argus-bar").style.width = G.share + "%";
+    $("#your-bar").style.width = G.network + "%";
+    $("#share-pct").textContent = Math.round(G.share) + "%";
+    $("#you-pct").textContent = Math.round(G.network) + "%";
+    $("#argus-pct").textContent = Math.round(G.share) + "%";
+    $("#your-share-pct").textContent = Math.round(G.network) + "%";
   }
 
   function rotateQuote() {
+    if (!G.running) return;                    // START/STOP 冻结全部
     $("#argus-quote").innerHTML =
       ARGUS_LINES[Math.floor(Math.random() * ARGUS_LINES.length)];
   }
@@ -1165,6 +2000,7 @@
   function tickClock() { $("#tm-clock").textContent = clock(); }
 
   function tickTelemetry() {
+    if (!G.running) return;                    // START/STOP 冻结全部
     $("#tm-coh").textContent = rnd(96.4, 99.7).toFixed(1) + "%";
     $("#tm-lat").textContent = Math.round(rnd(8, 19)) + "ms";
   }
@@ -1173,6 +2009,7 @@
 
   /* ---------------- BOOT ---------------- */
   function boot() {
+    seedBoxes();
     renderBoxes();
     renderPositions();
     seedWire();
@@ -1180,26 +2017,31 @@
     applyShare();
     recalcStake();
     bindExchange();
+    updateButtons();
+    updateRoundUI();
+    updateRunBtn();
+    updateModeFlag();
 
+    // 图表画布：随容器尺寸自适应，确保中下部 Q-INDEX 永不空白
     resizeCanvas();
     window.addEventListener("resize", resizeCanvas);
+    requestAnimationFrame(function () { resizeCanvas(); });   // 布局稳定后再绘一次
+    if (typeof ResizeObserver !== "undefined") {
+      // 容器高度变化（单屏压缩/窗口缩放）都会触发重绘
+      new ResizeObserver(function () { resizeCanvas(); })
+        .observe(canvas.parentElement);
+    }
 
     tickClock();
-    setInterval(tickClock, 1000);
-    setInterval(tickTelemetry, 2600);
-    setInterval(tickChart, 1400);
-
-    // SENSING WIRE：启动只打印 2 行（seedWire），无任何模拟日志 setInterval。
-    // 唯一定时器：每 5 秒【就地改写】最后一行心跳文本 —— 不新增行、不堆积。
-    // 阶段2真实事件（状态流转/QKD/结算）会通过 logEvent(...) 插入新行。
-    setInterval(heartbeat, 5000);
-
-    setInterval(function () {
-      bumpShare(rnd(-1.5, 1.5));
-    }, 7000);
+    setInterval(tickClock, 1000);              // 真实时钟（不受冻结影响）
+    setInterval(tickTelemetry, 2600);           // 以下全部在内部检查 G.running
+    setInterval(tickChart, 1400);               // Q-INDEX（冻结时不出新数据）
+    setInterval(heartbeat, 5000);               // 心跳：仅改最后一行文本
     setInterval(rotateQuote, 9000);
+    setInterval(roundTick, 6000);               // 回合推进（每回合生成 2 盒）
+    setInterval(idleTick, 1000);                // 15s 无操作 -> AI 掠夺
 
-    setStatus("OPERATOR LINK ESTABLISHED \u00B7 AWAITING BID / OFFER");
+    setStatus("STANDBY \u00B7 PRESS START TO BEGIN RUN \u00B7 10 ROUNDS");
   }
 
   if (document.readyState === "loading") {
