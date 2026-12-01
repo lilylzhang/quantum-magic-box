@@ -1,1345 +1,256 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Quantum Magic Box v1.0</title>
 <style>
-  /* ============ RESET & BASE ============ */
   * { margin: 0; padding: 0; box-sizing: border-box; }
 
   :root {
-    --bg: #0a0a0f;
-    --bg2: #0e0e16;
-    --bg3: #12121d;
-    --cyan: #00f0ff;
-    --magenta: #ff00ff;
-    --amber: #ffb000;
-    --green: #00ff88;
-    --red: #ff2d55;
-    --text: #c8d6e5;
-    --dim: #5c6b7a;
-    --border: rgba(0, 240, 255, 0.35);
+    --bg: #0a0a0f; --bg2: #0e0e16; --bg3: #12121d;
+    --cyan: #00f0ff; --magenta: #ff00ff; --amber: #ffb000;
+    --green: #00ff88; --red: #ff2d55; --text: #c8d6e5; --dim: #5c6b7a; --border: rgba(0,240,255,0.35);
   }
 
   html, body { background: var(--bg); }
-
   body {
     min-width: 1024px;
-    font-family: "JetBrains Mono", "Cascadia Mono", Consolas, "Courier New", monospace;
+    font-family: "JetBrains Mono", "Cascadia Mono", Consolas, monospace;
     color: var(--text);
-    background:
-      radial-gradient(ellipse at 20% 0%, rgba(255, 0, 255, 0.06), transparent 50%),
-      radial-gradient(ellipse at 80% 100%, rgba(0, 240, 255, 0.06), transparent 50%),
-      var(--bg);
-    overflow-x: auto;
-    user-select: none;
-    -webkit-font-smoothing: antialiased;
+    background: radial-gradient(ellipse at 20% 0%, rgba(255,0,255,0.06), transparent 50%),
+                radial-gradient(ellipse at 80% 100%, rgba(0,240,255,0.06), transparent 50%), var(--bg);
+    overflow-x: auto; user-select: none; -webkit-font-smoothing: antialiased;
   }
 
-  /* ============ SCANLINES ============ */
   body::before {
-    content: "";
-    position: fixed;
-    inset: 0;
-    pointer-events: none;
-    z-index: 9999;
-    background: repeating-linear-gradient(
-      to bottom,
-      rgba(0, 0, 0, 0) 0px,
-      rgba(0, 0, 0, 0) 2px,
-      rgba(0, 0, 0, 0.18) 3px,
-      rgba(0, 0, 0, 0) 4px
-    );
+    content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 9999;
+    background: repeating-linear-gradient(to bottom, rgba(0,0,0,0) 0px, rgba(0,0,0,0) 2px, rgba(0,0,0,0.18) 3px, rgba(0,0,0,0) 4px);
     mix-blend-mode: multiply;
   }
-  body::after {
-    content: "";
-    position: fixed;
-    inset: 0;
-    pointer-events: none;
-    z-index: 9998;
-    background: linear-gradient(rgba(0,240,255,0.03) 50%, rgba(255,0,255,0.02) 50%);
-    background-size: 100% 6px;
-    opacity: .5;
-  }
 
-  /* ============ TOP BAR ============ */
-  .topbar {
-    display: flex;
-    align-items: center;
-    gap: 24px;
-    padding: 10px 20px;
-    background: linear-gradient(180deg, #10101a 0%, #0a0a0f 100%);
-    border-bottom: 1px solid var(--border);
-    box-shadow: 0 0 18px rgba(0, 240, 255, 0.18), inset 0 -1px 0 rgba(255,0,255,0.25);
-    position: sticky;
-    top: 0;
-    z-index: 50;
-  }
-  .logo {
-    font-size: 16px;
-    font-weight: bold;
-    letter-spacing: 3px;
-    color: var(--cyan);
-    text-shadow: 0 0 8px var(--cyan), 0 0 22px rgba(0,240,255,.6);
-    white-space: nowrap;
-  }
-  .logo .ver {
-    color: var(--magenta);
-    text-shadow: 0 0 8px var(--magenta);
-    font-size: 11px;
-    margin-left: 6px;
-    letter-spacing: 1px;
-  }
-  .logo .qbit { color: var(--amber); text-shadow: 0 0 8px var(--amber); }
-
-  .top-stat {
-    padding: 5px 14px;
-    border: 1px solid var(--border);
-    background: rgba(0, 240, 255, 0.05);
-    font-size: 12px;
-    letter-spacing: 1px;
-    color: var(--dim);
-    white-space: nowrap;
-    clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
-  }
-  .top-stat b { color: var(--cyan); text-shadow: 0 0 6px rgba(0,240,255,.7); font-size: 14px; }
-  .top-stat.capital b { color: var(--amber); text-shadow: 0 0 6px rgba(255,176,0,.7); }
-
-  .top-stat.idle { border-color: rgba(255,176,0,.5); background: rgba(255,176,0,.05); }
-  .top-stat.idle b { color: var(--amber); text-shadow: 0 0 6px rgba(255,176,0,.7); }
-  .top-stat.idle.warn {
-    animation: blinkWarn .5s steps(2, start) infinite;
-    border-color: var(--amber);
-    box-shadow: 0 0 14px rgba(255,176,0,.6);
-  }
-  @keyframes blinkWarn {
-    to { background: rgba(255,176,0,.28); box-shadow: 0 0 20px rgba(255,176,0,.85); }
-  }
-
+  .topbar { display: flex; align-items: center; gap: 24px; padding: 10px 20px; background: linear-gradient(180deg,#10101a 0%,#0a0a0f 100%); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 50; }
+  .logo { font-size: 16px; font-weight: bold; letter-spacing: 3px; color: var(--cyan); text-shadow: 0 0 8px var(--cyan); white-space: nowrap; }
+  .logo .ver { color: var(--magenta); font-size: 11px; margin-left: 6px; }
+  .top-stat { padding: 5px 14px; border: 1px solid var(--border); background: rgba(0,240,255,0.05); font-size: 12px; color: var(--dim); white-space: nowrap; clip-path: polygon(8px 0,100% 0,100% calc(100%-8px),calc(100%-8px) 100%,0 100%,0 8px); }
+  .top-stat b { color: var(--cyan); font-size: 14px; }
+  .top-stat.capital b { color: var(--amber); }
+  .top-stat.idle { border-color: rgba(255,176,0,.5); }
+  .top-stat.idle b { color: var(--amber); }
+  .top-stat.idle.warn { animation: blinkWarn .5s steps(2) infinite; border-color: var(--amber); box-shadow: 0 0 14px rgba(255,176,0,.6); }
+  @keyframes blinkWarn { to { background: rgba(255,176,0,.28); } }
   .spacer { flex: 1; }
 
-  /* ============ BUTTONS ============ */
-  button {
-    font-family: inherit;
-    font-size: 12px;
-    letter-spacing: 2px;
-    color: var(--cyan);
-    background: rgba(0, 240, 255, 0.07);
-    border: 1px solid var(--cyan);
-    padding: 8px 16px;
-    cursor: pointer;
-    text-transform: uppercase;
-    transition: all .15s;
-    clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
-  }
-  button:hover:not(:disabled) {
-    background: rgba(0, 240, 255, 0.22);
-    box-shadow: 0 0 14px rgba(0, 240, 255, 0.6);
-    text-shadow: 0 0 6px var(--cyan);
-  }
-  button:active:not(:disabled) { transform: translateY(1px); }
-  button:disabled { opacity: .3; cursor: not-allowed; border-color: var(--dim); color: var(--dim); }
-
-  button.magenta { color: var(--magenta); border-color: var(--magenta); background: rgba(255,0,255,.07); }
-  button.magenta:hover:not(:disabled) { background: rgba(255,0,255,.2); box-shadow: 0 0 14px rgba(255,0,255,.6); text-shadow: 0 0 6px var(--magenta); }
+  button { font-family: inherit; font-size: 12px; letter-spacing: 2px; color: var(--cyan); background: rgba(0,240,255,0.07); border: 1px solid var(--cyan); padding: 8px 16px; cursor: pointer; text-transform: uppercase; transition: all .15s; clip-path: polygon(8px 0,100% 0,100% calc(100%-8px),calc(100%-8px) 100%,0 100%,0 8px); }
+  button:hover:not(:disabled) { background: rgba(0,240,255,0.22); box-shadow: 0 0 14px rgba(0,240,255,0.6); }
+  button:disabled { opacity: .3; cursor: not-allowed; }
   button.amber { color: var(--amber); border-color: var(--amber); background: rgba(255,176,0,.07); }
-  button.amber:hover:not(:disabled) { background: rgba(255,176,0,.2); box-shadow: 0 0 14px rgba(255,176,0,.6); text-shadow: 0 0 6px var(--amber); }
+  button.amber:hover:not(:disabled) { background: rgba(255,176,0,.2); box-shadow: 0 0 14px rgba(255,176,0,.6); }
 
-  /* ============ LAYOUT ============ */
-  .layout {
-    display: grid;
-    grid-template-columns: 320px minmax(480px, 1fr) 260px;
-    gap: 14px;
-    padding: 14px 20px 10px;
-    align-items: start;
-  }
-  .bottom { padding: 0 20px 20px; }
-
-  .panel {
-    background: var(--bg2);
-    border: 1px solid rgba(0, 240, 255, 0.25);
-    box-shadow: 0 0 10px rgba(0, 240, 255, 0.08), inset 0 0 24px rgba(0, 240, 255, 0.03);
-    position: relative;
-  }
-  .panel::before, .panel::after {
-    content: "";
-    position: absolute;
-    width: 12px; height: 12px;
-    border: 2px solid var(--cyan);
-    filter: drop-shadow(0 0 4px var(--cyan));
-  }
+  .layout { display: grid; grid-template-columns: 320px minmax(480px,1fr) 260px; gap: 14px; padding: 14px 20px; align-items: start; }
+  .panel { background: var(--bg2); border: 1px solid rgba(0,240,255,0.25); position: relative; }
+  .panel::before, .panel::after { content: ""; position: absolute; width: 12px; height: 12px; border: 2px solid var(--cyan); }
   .panel::before { top: -2px; left: -2px; border-right: 0; border-bottom: 0; }
   .panel::after { bottom: -2px; right: -2px; border-left: 0; border-top: 0; }
+  .panel-title { padding: 8px 12px; font-size: 11px; letter-spacing: 3px; color: var(--magenta); border-bottom: 1px solid rgba(255,0,255,0.3); background: rgba(255,0,255,0.05); display: flex; justify-content: space-between; }
 
-  .panel-title {
-    padding: 8px 12px;
-    font-size: 11px;
-    letter-spacing: 3px;
-    color: var(--magenta);
-    text-shadow: 0 0 8px rgba(255,0,255,.7);
-    border-bottom: 1px solid rgba(255, 0, 255, 0.3);
-    background: rgba(255, 0, 255, 0.05);
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-  }
-  .panel-title .hint { color: var(--dim); letter-spacing: 1px; font-size: 10px; text-shadow: none; }
-
-  /* ============ LEFT: BOX CARDS ============ */
   .box-list { padding: 10px; display: flex; flex-direction: column; gap: 10px; max-height: 520px; overflow-y: auto; }
-  .box-list::-webkit-scrollbar { width: 6px; }
-  .box-list::-webkit-scrollbar-thumb { background: rgba(0,240,255,.35); }
-
-  .box-card {
-    border: 1px solid rgba(0, 240, 255, 0.3);
-    background: linear-gradient(180deg, rgba(0,240,255,.05), rgba(0,0,0,.25));
-    padding: 9px 10px;
-    cursor: pointer;
-    transition: all .15s;
-    position: relative;
-  }
+  .box-card { border: 1px solid rgba(0,240,255,0.3); background: rgba(0,240,255,0.05); padding: 9px 10px; cursor: pointer; transition: all .15s; }
   .box-card:hover { border-color: var(--cyan); box-shadow: 0 0 12px rgba(0,240,255,.35); }
-  .box-card.selected {
-    border-color: var(--magenta);
-    box-shadow: 0 0 16px rgba(255,0,255,.55), inset 0 0 14px rgba(255,0,255,.12);
-  }
-  .box-card.classical { border-color: rgba(255,176,0,.5); background: linear-gradient(180deg, rgba(255,176,0,.06), rgba(0,0,0,.25)); }
-  .box-card.classical.selected { border-color: var(--amber); box-shadow: 0 0 16px rgba(255,176,0,.5); }
-
+  .box-card.selected { border-color: var(--magenta); box-shadow: 0 0 16px rgba(255,0,255,.55); }
+  .box-card.classical { border-color: rgba(255,176,0,.5); }
   .box-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
-  .box-id { font-size: 13px; color: var(--cyan); font-weight: bold; text-shadow: 0 0 6px rgba(0,240,255,.6); }
-
-  .tag {
-    font-size: 9px;
-    padding: 2px 6px;
-    letter-spacing: 1px;
-    border: 1px solid;
-    clip-path: polygon(5px 0, 100% 0, 100% calc(100% - 5px), calc(100% - 5px) 100%, 0 100%, 0 5px);
-  }
-  .tag-super { color: var(--magenta); border-color: var(--magenta); text-shadow: 0 0 5px var(--magenta); animation: pulseTag 1.6s ease-in-out infinite; }
-  .tag-deployed { color: var(--cyan); border-color: var(--cyan); text-shadow: 0 0 5px var(--cyan); }
-  .tag-classical { color: var(--amber); border-color: var(--amber); text-shadow: 0 0 5px var(--amber); }
-  @keyframes pulseTag { 50% { opacity: .45; } }
-
-  .box-range {
-    font-size: 15px;
-    color: var(--amber);
-    text-shadow: 0 0 7px rgba(255,176,0,.6);
-    margin-bottom: 4px;
-    letter-spacing: 1px;
-  }
-  .box-range.blurred { filter: blur(2.2px); opacity: .8; transition: filter .3s; }
-  .box-range.blurred:hover { filter: blur(0.6px); }
-
-  .box-meta { font-size: 9.5px; color: var(--dim); letter-spacing: 1px; margin-bottom: 7px; }
-  .box-meta .qrng { color: var(--green); }
-
+  .box-id { font-size: 13px; color: var(--cyan); font-weight: bold; }
+  .tag { font-size: 9px; padding: 2px 6px; border: 1px solid; clip-path: polygon(5px 0,100% 0,100% calc(100%-5px),calc(100%-5px) 100%,0 100%,0 5px); }
+  .tag-super { color: var(--magenta); border-color: var(--magenta); }
+  .tag-deployed { color: var(--cyan); border-color: var(--cyan); }
+  .tag-classical { color: var(--amber); border-color: var(--amber); }
+  .box-range { font-size: 15px; color: var(--amber); margin-bottom: 4px; }
+  .box-range.blurred { filter: blur(2.2px); }
+  .box-meta { font-size: 9.5px; color: var(--dim); margin-bottom: 7px; }
   .box-actions { display: flex; gap: 6px; }
-  .box-actions button { flex: 1; padding: 6px 4px; font-size: 10px; letter-spacing: 1.5px; }
+  .box-actions button { flex: 1; padding: 6px 4px; font-size: 10px; }
+  .box-result { font-size: 11px; margin-bottom: 6px; }
+  .box-result.hit { color: var(--green); }
+  .box-result.miss { color: var(--red); }
 
-  .box-result { font-size: 11px; letter-spacing: 1px; margin-bottom: 6px; }
-  .box-result.hit { color: var(--green); text-shadow: 0 0 7px rgba(0,255,136,.6); }
-  .box-result.miss { color: var(--red); text-shadow: 0 0 7px rgba(255,45,85,.6); }
-
-  .empty-slot {
-    border: 1px dashed rgba(92,107,122,.5);
-    padding: 14px;
-    text-align: center;
-    font-size: 10px;
-    color: var(--dim);
-    letter-spacing: 2px;
-  }
-
-  /* ============ CENTER: CHART ============ */
-  .chart-wrap { padding: 10px; }
-  #chartCanvas {
-    width: 100%;
-    height: 340px;
-    display: block;
-    background: #07070d;
-    border: 1px solid rgba(0, 240, 255, 0.2);
-    cursor: crosshair;
-  }
-  .legend {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 14px;
-    margin-top: 8px;
-    font-size: 10px;
-    color: var(--dim);
-    letter-spacing: 1px;
-  }
-  .legend span { display: inline-flex; align-items: center; gap: 5px; }
-  .legend i { width: 16px; height: 3px; display: inline-block; }
-  .chart-readout {
-    margin-top: 8px;
-    font-size: 11px;
-    color: var(--cyan);
-    letter-spacing: 1px;
-    border-top: 1px dashed rgba(0,240,255,.25);
-    padding-top: 7px;
-    min-height: 18px;
-  }
-
-  /* ============ RIGHT: DEPARTMENT ============ */
   .dept-list { padding: 10px; display: flex; flex-direction: column; gap: 9px; }
-  .dept {
-    border: 1px solid rgba(92,107,122,.45);
-    padding: 9px 10px;
-    cursor: pointer;
-    background: rgba(255,255,255,.015);
-    transition: all .15s;
-    position: relative;
-  }
-  .dept .d-name { font-size: 13px; letter-spacing: 2px; color: var(--dim); font-weight: bold; }
-  .dept .d-sub { font-size: 9px; color: var(--dim); letter-spacing: 1px; margin-top: 3px; opacity: .8; }
-  .dept.enabled { border-color: var(--cyan); cursor: pointer; }
-  .dept.enabled .d-name { color: var(--cyan); text-shadow: 0 0 6px rgba(0,240,255,.6); }
-  .dept.enabled:hover { background: rgba(0,240,255,.08); box-shadow: 0 0 10px rgba(0,240,255,.3); }
-  .dept.active {
-    border-color: var(--magenta);
-    background: rgba(255,0,255,.1);
-    box-shadow: 0 0 14px rgba(255,0,255,.45);
-  }
-  .dept.active .d-name { color: var(--magenta); text-shadow: 0 0 8px rgba(255,0,255,.8); }
+  .dept { border: 1px solid rgba(92,107,122,.45); padding: 9px 10px; cursor: pointer; }
+  .dept .d-name { font-size: 13px; color: var(--dim); font-weight: bold; }
+  .dept .d-sub { font-size: 9px; color: var(--dim); margin-top: 3px; }
+  .dept.enabled.active { border-color: var(--cyan); }
+  .dept.enabled.active .d-name { color: var(--cyan); }
   .dept.locked { opacity: .4; cursor: not-allowed; }
-  .dept .lock { position: absolute; top: 8px; right: 9px; font-size: 9px; color: var(--red); letter-spacing: 1px; }
-  .radio { display: inline-block; width: 9px; height: 9px; border: 1px solid currentColor; border-radius: 50%; margin-right: 7px; vertical-align: middle; }
-  .dept.active .radio { background: var(--magenta); box-shadow: 0 0 7px var(--magenta); }
+  .dept .lock { position: absolute; font-size: 9px; color: var(--red); }
 
-  .qconcepts { padding: 10px; border-top: 1px solid rgba(255,0,255,.25); display: flex; flex-direction: column; gap: 7px; }
-  .qtag {
-    font-size: 9.5px;
-    letter-spacing: 1.5px;
-    color: var(--cyan);
-    border: 1px dashed rgba(0,240,255,.45);
-    padding: 4px 7px;
-    position: relative;
-    cursor: help;
-    background: rgba(0,240,255,.04);
-  }
-  .qtag::after {
-    content: attr(data-tip);
-    position: absolute;
-    left: 0; top: calc(100% + 6px);
-    width: 200px;
-    padding: 7px 9px;
-    background: #05050a;
-    border: 1px solid var(--magenta);
-    color: var(--text);
-    font-size: 9.5px;
-    line-height: 1.55;
-    letter-spacing: .5px;
-    box-shadow: 0 0 12px rgba(255,0,255,.4);
-    opacity: 0;
-    visibility: hidden;
-    transition: opacity .15s;
-    z-index: 80;
-    pointer-events: none;
-  }
-  .qtag:hover::after { opacity: 1; visibility: visible; }
-  .qtag b { color: var(--amber); }
-
-  /* ============ BOTTOM: MEASURE PANEL ============ */
-  .measure-grid {
-    display: grid;
-    grid-template-columns: 220px 1fr 1fr 200px;
-    gap: 18px;
-    padding: 14px 16px;
-    align-items: end;
-  }
-  .ctl label {
-    display: flex;
-    justify-content: space-between;
-    font-size: 10px;
-    letter-spacing: 2px;
-    color: var(--magenta);
-    text-shadow: 0 0 6px rgba(255,0,255,.5);
-    margin-bottom: 7px;
-  }
-  .ctl label .val { color: var(--amber); text-shadow: 0 0 6px rgba(255,176,0,.6); font-size: 12px; }
-
-  .ctl input[type="number"] {
-    width: 100%;
-    font-family: inherit;
-    font-size: 15px;
-    color: var(--cyan);
-    background: #07070d;
-    border: 1px solid rgba(0,240,255,.4);
-    padding: 8px 10px;
-    outline: none;
-    letter-spacing: 1px;
-  }
-  .ctl input[type="number"]:focus { box-shadow: 0 0 12px rgba(0,240,255,.5); border-color: var(--cyan); }
-
-  input[type="range"] {
-    -webkit-appearance: none;
-    appearance: none;
-    width: 100%;
-    height: 6px;
-    background: linear-gradient(90deg, var(--magenta), var(--cyan));
-    outline: none;
-    margin: 9px 0 4px;
-    cursor: pointer;
-    border: 1px solid rgba(0,0,0,.6);
-  }
-  input[type="range"]::-webkit-slider-thumb {
-    -webkit-appearance: none;
-    width: 16px; height: 22px;
-    background: var(--bg);
-    border: 2px solid var(--amber);
-    box-shadow: 0 0 10px var(--amber);
-    cursor: grab;
-  }
-  input[type="range"]::-moz-range-thumb {
-    width: 14px; height: 20px; border-radius: 0;
-    background: var(--bg);
-    border: 2px solid var(--amber);
-    box-shadow: 0 0 10px var(--amber);
-    cursor: grab;
-  }
-  input[type="range"]:disabled { opacity: .35; }
-
-  .bound-err { font-size: 9.5px; color: var(--red); letter-spacing: 1px; min-height: 13px; margin-top: 3px; }
-
+  .measure-grid { display: grid; grid-template-columns: 220px 1fr 1fr 200px; gap: 18px; padding: 14px 16px; }
+  .ctl label { display: flex; justify-content: space-between; font-size: 10px; color: var(--magenta); margin-bottom: 7px; }
+  .ctl input[type="number"] { width: 100%; font-family: inherit; font-size: 15px; color: var(--cyan); background: #07070d; border: 1px solid rgba(0,240,255,.4); padding: 8px 10px; outline: none; }
+  input[type="range"] { width: 100%; height: 6px; background: linear-gradient(90deg,var(--magenta),var(--cyan)); outline: none; margin: 9px 0 4px; }
   .measure-btn-wrap { display: flex; flex-direction: column; gap: 8px; }
-  #measureBtn {
-    font-size: 15px;
-    padding: 14px 10px;
-    letter-spacing: 4px;
-    color: var(--magenta);
-    border-color: var(--magenta);
-    background: rgba(255,0,255,.1);
-    text-shadow: 0 0 8px var(--magenta);
-    box-shadow: 0 0 12px rgba(255,0,255,.3), inset 0 0 18px rgba(255,0,255,.08);
-  }
-  #measureBtn:hover:not(:disabled) { background: rgba(255,0,255,.25); box-shadow: 0 0 24px rgba(255,0,255,.7); }
-  .stake-info { font-size: 10px; color: var(--dim); letter-spacing: 1px; text-align: center; }
-  .stake-info b { color: var(--amber); }
+  #measureBtn { font-size: 15px; padding: 14px 10px; color: var(--magenta); border-color: var(--magenta); background: rgba(255,0,255,.1); }
 
-  /* ============ LOG ============ */
-  .logbar {
-    margin-top: 12px;
-    border: 1px solid rgba(0,240,255,.22);
-    background: rgba(0,0,0,.35);
-    padding: 8px 12px;
-    height: 76px;
-    overflow-y: auto;
-    font-size: 10.5px;
-    line-height: 1.7;
-    letter-spacing: .5px;
-    color: var(--dim);
-  }
-  .logbar::-webkit-scrollbar { width: 6px; }
-  .logbar::-webkit-scrollbar-thumb { background: rgba(0,240,255,.3); }
+  .logbar { margin-top: 12px; border: 1px solid rgba(0,240,255,.22); padding: 8px 12px; height: 76px; overflow-y: auto; font-size: 10.5px; line-height: 1.7; color: var(--dim); }
   .logbar .t { color: var(--magenta); }
   .logbar .good { color: var(--green); }
   .logbar .bad { color: var(--red); }
   .logbar .warn { color: var(--amber); }
 
-  /* ============ MODAL ============ */
-  .modal-mask {
-    position: fixed;
-    inset: 0;
-    background: rgba(3, 3, 8, 0.9);
-    display: none;
-    align-items: center;
-    justify-content: center;
-    z-index: 500;
-  }
+  .modal-mask { position: fixed; inset: 0; background: rgba(3,3,8,0.9); display: none; align-items: center; justify-content: center; z-index: 500; }
   .modal-mask.show { display: flex; }
-  .modal {
-    width: 560px;
-    padding: 42px 38px;
-    text-align: center;
-    background: var(--bg2);
-    border: 2px solid var(--green);
-    box-shadow: 0 0 44px rgba(0,255,136,.5), inset 0 0 34px rgba(0,255,136,.07);
-    position: relative;
-    animation: modalIn .3s ease-out;
-  }
-  @keyframes modalIn { from { transform: scale(.85); opacity: 0; } }
-  .modal.stalemate { border-color: var(--amber); box-shadow: 0 0 44px rgba(255,176,0,.5), inset 0 0 34px rgba(255,176,0,.07); }
-  .modal.defeat { border-color: var(--red); box-shadow: 0 0 44px rgba(255,45,85,.5), inset 0 0 34px rgba(255,45,85,.07); }
-  .modal h1 { font-size: 46px; letter-spacing: 8px; color: var(--green); text-shadow: 0 0 18px var(--green); margin-bottom: 8px; }
-  .modal.stalemate h1 { color: var(--amber); text-shadow: 0 0 18px var(--amber); }
-  .modal.defeat h1 { color: var(--red); text-shadow: 0 0 18px var(--red); }
-  .modal .sub { font-size: 12px; color: var(--dim); letter-spacing: 3px; margin-bottom: 24px; }
-  .modal .final-cap { font-size: 30px; color: var(--cyan); text-shadow: 0 0 14px rgba(0,240,255,.7); margin-bottom: 6px; letter-spacing: 2px; }
-  .modal .delta { font-size: 13px; letter-spacing: 2px; margin-bottom: 26px; }
-  .modal .delta.up { color: var(--green); }
-  .modal .delta.flat { color: var(--amber); }
-  .modal .delta.down { color: var(--red); }
-  .modal .stats { font-size: 11px; color: var(--dim); line-height: 2; letter-spacing: 1px; margin-bottom: 26px; }
-  .modal .stats b { color: var(--text); }
-
-  /* ============ AI PLUNDER FLASH ============ */
-  .plunder-flash {
-    position: fixed; inset: 0; z-index: 400;
-    background: rgba(255, 45, 85, 0.18);
-    display: none; align-items: center; justify-content: center;
-    pointer-events: none;
-  }
-  .plunder-flash.show { display: flex; animation: plFlash .6s steps(2) 3; }
-  @keyframes plFlash { 50% { background: rgba(255,45,85,.05); } }
-  .plunder-flash span {
-    font-size: 34px; letter-spacing: 6px; color: var(--red);
-    text-shadow: 0 0 20px var(--red);
-    border: 2px solid var(--red); padding: 22px 40px;
-    background: rgba(10,10,15,.9);
-  }
-
-  .footer-note {
-    padding: 4px 20px 16px;
-    font-size: 9.5px;
-    color: var(--dim);
-    letter-spacing: 1.5px;
-    display: flex;
-    gap: 22px;
-    flex-wrap: wrap;
-  }
-  .footer-note b { color: var(--cyan); }
-
-  @media (max-width: 1180px) {
-    .layout { grid-template-columns: 280px minmax(420px, 1fr) 230px; }
-    .measure-grid { grid-template-columns: 180px 1fr 1fr 170px; gap: 12px; }
-  }
+  .modal { width: 560px; padding: 42px 38px; text-align: center; background: var(--bg2); border: 2px solid var(--green); }
+  .modal h1 { font-size: 46px; letter-spacing: 8px; color: var(--green); }
+  .modal .sub { font-size: 12px; color: var(--dim); margin-bottom: 24px; }
+  .modal .final-cap { font-size: 30px; color: var(--cyan); margin-bottom: 6px; }
 </style>
 </head>
 <body>
 
-<!-- ================= TOP BAR ================= -->
 <header class="topbar">
-  <div class="logo"><span class="qbit">◈</span> QUANTUM MAGIC BOX <span class="ver">v1.0</span></div>
+  <div class="logo">◈ QUANTUM MAGIC BOX <span class="ver">v1.0</span></div>
   <div class="top-stat">ROUND <b id="roundVal">1 / 10</b></div>
   <div class="top-stat capital">CAPITAL <b id="capitalVal">$50,000</b></div>
   <div class="top-stat">SLOTS <b id="slotsVal">0 / 6</b></div>
-  <div class="top-stat idle" id="idleBox" data-tip="任何操作都会重置倒计时">IDLE <b id="idleVal">05:00</b> / 05:00</div>
+  <div class="top-stat idle" id="idleBox">IDLE <b id="idleVal">05:00</b> / 05:00</div>
   <div class="spacer"></div>
   <button class="amber" id="nextRoundBtn">NEXT ROUND ▶</button>
 </header>
 
-<!-- ================= MAIN ================= -->
 <div class="layout">
-
-  <!-- LEFT: BOX CARDS -->
   <section class="panel">
-    <div class="panel-title">◈ QUANTUM BOXES <span class="hint" id="slotHint">0/6 SLOTS</span></div>
+    <div class="panel-title">◈ QUANTUM BOXES <span id="slotHint">0/6</span></div>
     <div class="box-list" id="boxList"></div>
   </section>
 
-  <!-- CENTER: CHART -->
   <section class="panel">
-    <div class="panel-title">◈ MARKET PROBABILITY FIELD <span class="hint">CANVAS // QRNG FEED</span></div>
-    <div class="chart-wrap">
-      <canvas id="chartCanvas"></canvas>
-      <div class="legend">
-        <span><i style="background:#00f0ff;box-shadow:0 0 6px #00f0ff"></i> 市场折线 MARKET LINE</span>
-        <span><i style="background:rgba(255,0,255,.55)"></i> 目标区间 TARGET BAND（半透明色带）</span>
-        <span><i style="background:#ffb000"></i> 预测区间 PREDICTION（实线框 LB→HB）</span>
-        <span><i style="background:#00ff88;border-top:2px dashed #00ff88;height:0"></i> 坍缩目标 COLLAPSED T（虚线）</span>
-      </div>
-      <div class="chart-readout" id="chartReadout">AWAITING DEPLOY // 选择左侧盒子并点击 DEPLOY 以标注正确数字区间</div>
-    </div>
+    <div class="panel-title">◈ MARKET FIELD <span>CANVAS</span></div>
+    <div style="padding:10px"><canvas id="chartCanvas" style="width:100%;height:340px;background:#07070d"></canvas></div>
+    <div class="logbar" id="logBar"></div>
   </section>
 
-  <!-- RIGHT: DEPARTMENT -->
   <section class="panel">
-    <div class="panel-title">◈ DEPARTMENT <span class="hint">SELECT 1</span></div>
+    <div class="panel-title">◈ DEPARTMENT <span>FIN ONLY</span></div>
     <div class="dept-list" id="deptList">
-      <div class="dept enabled" data-dept="FIN">
-        <div class="d-name"><span class="radio"></span>FIN</div>
-        <div class="d-sub">FINANCIAL QUANT DIVISION · 可用</div>
-      </div>
-      <div class="dept locked" data-dept="OB">
-        <span class="lock">🔒 LOCKED</span>
-        <div class="d-name"><span class="radio"></span>OB</div>
-        <div class="d-sub">OPERATIONS BUREAU · 权限不足</div>
-      </div>
-      <div class="dept locked" data-dept="HR">
-        <span class="lock">🔒 LOCKED</span>
-        <div class="d-name"><span class="radio"></span>HR</div>
-        <div class="d-sub">HUMAN RESOURCES · 权限不足</div>
-      </div>
-      <div class="dept locked" data-dept="RD">
-        <span class="lock">🔒 LOCKED</span>
-        <div class="d-name"><span class="radio"></span>R&amp;D</div>
-        <div class="d-sub">RESEARCH LAB · 权限不足</div>
-      </div>
-    </div>
-    <div class="qconcepts">
-      <div class="qtag" data-tip="<b>叠加态 SUPERPOSITION</b><br>盒子在被测量前同时处于所有可能值的状态，卡片区间即概率幅包络。">⚛ 叠加态 SUPERPOSITION</div>
-      <div class="qtag" data-tip="<b>测量坍缩 MEASURE COLLAPSE</b><br>点击 MEASURE 的瞬间波函数坍缩，隐藏目标值 T 被确定并结算盈亏。">◈ 测量坍缩 MEASURE COLLAPSE</div>
-      <div class="qtag" data-tip="<b>概率幅 PROBABILITY AMPLITUDE</b><br>初始模糊区间 [LO, HI] 的宽度对应幅值包络，越宽越不确定。">∿ 概率幅 PROBABILITY AMPLITUDE</div>
-      <div class="qtag" data-tip="<b>QRNG</b><br>真随机源：crypto.getRandomValues 模拟量子随机数发生器，生成 0-1000 的隐藏目标值。">⌁ QRNG 真随机源</div>
+      <div class="dept enabled active" data-dept="FIN"><div class="d-name">FIN</div><div class="d-sub">FINANCIAL QUANT · ACTIVE</div></div>
+      <div class="dept locked" data-dept="SNS"><span class="lock">LOCKED</span><div class="d-name">SNS</div><div class="d-sub">SENSOR · LOCKED</div></div>
+      <div class="dept locked" data-dept="COM"><span class="lock">LOCKED</span><div class="d-name">COM</div><div class="d-sub">COMMS · LOCKED</div></div>
+      <div class="dept locked" data-dept="OB"><span class="lock">LOCKED</span><div class="d-name">OB</div><div class="d-sub">OPS · LOCKED</div></div>
     </div>
   </section>
 </div>
 
-<!-- ================= BOTTOM: MEASURE ================= -->
-<div class="bottom">
+<div class="layout" style="grid-template-columns: 1fr">
   <section class="panel">
-    <div class="panel-title">◈ MEASURE CONTROL <span class="hint" id="measureHint">SELECT A DEPLOYED BOX</span></div>
+    <div class="panel-title">◈ MEASURE CONTROL <span id="measureHint">SELECT A BOX</span></div>
     <div class="measure-grid">
-      <div class="ctl">
-        <label>STAKE <span class="val" id="stakePreview">$1,000</span></label>
-        <input type="number" id="stakeInput" min="1" step="100" value="1000">
-        <div class="bound-err" id="stakeErr"></div>
-      </div>
-
-      <div class="ctl">
-        <label>LOWER BOUND [LB] <span class="val" id="lbVal">350</span></label>
-        <input type="range" id="lbSlider" min="0" max="1000" step="5" value="350" disabled>
-        <input type="number" id="lbInput" min="0" max="1000" step="5" value="350" disabled>
-        <div class="bound-err" id="lbErr"></div>
-      </div>
-
-      <div class="ctl">
-        <label>UPPER BOUND [HB] <span class="val" id="hbVal">650</span></label>
-        <input type="range" id="hbSlider" min="0" max="1000" step="5" value="650" disabled>
-        <input type="number" id="hbInput" min="0" max="1000" step="5" value="650" disabled>
-        <div class="bound-err" id="hbErr"></div>
-      </div>
-
-      <div class="measure-btn-wrap">
-        <button id="measureBtn" disabled>◉ MEASURE</button>
-        <div class="stake-info">命中回报 <b>+stake × 1.2</b> · 未命中 <b>-stake</b></div>
-      </div>
+      <div class="ctl"><label>STAKE <span id="stakePreview">$1,000</span></label><input type="number" id="stakeInput" value="1000"></div>
+      <div class="ctl"><label>LB <span id="lbVal">350</span></label><input type="range" id="lbSlider" min="0" max="1000" value="350"><input type="number" id="lbInput" value="350"></div>
+      <div class="ctl"><label>HB <span id="hbVal">650</span></label><input type="range" id="hbSlider" min="0" max="1000" value="650"><input type="number" id="hbInput" value="650"></div>
+      <div class="measure-btn-wrap"><button id="measureBtn" disabled>◉ MEASURE</button></div>
     </div>
   </section>
-
-  <div class="logbar" id="logBar"></div>
 </div>
 
-<div class="footer-note">
-  <span><b>FLOW</b> 点击盒子选中 → 选择 Department(FIN) → DEPLOY → 输入 Stake / 拖动 LB·HB → MEASURE → 出售释放槽位</span>
-  <span><b>ANTI-AFK</b> 300 秒无操作 → AI 掠夺 10% 资金并强制推进回合</span>
-  <span><b>SELL</b> 测量后 CLASSICAL 盒子出售回收 $2,600</span>
-</div>
-
-<!-- ================= MODAL ================= -->
-<div class="modal-mask" id="endModal">
-  <div class="modal" id="modalBox">
-    <h1 id="modalTitle">VICTORY</h1>
-    <div class="sub" id="modalSub">QUANTUM CAPITAL PROTOCOL // COMPLETE</div>
-    <div class="final-cap" id="modalCap">$0</div>
-    <div class="delta" id="modalDelta">Δ $0</div>
-    <div class="stats" id="modalStats"></div>
-    <button id="restartBtn">⟲ RESTART SIMULATION</button>
-  </div>
-</div>
-
-<!-- ================= AI PLUNDER FLASH ================= -->
-<div class="plunder-flash" id="plunderFlash"><span>⚠ AI FORCED PLUNDER −10% ⚠</span></div>
+<div class="modal-mask" id="endModal"><div class="modal" id="modalBox">
+  <h1 id="modalTitle">VICTORY</h1><div class="sub" id="modalSub"></div>
+  <div class="final-cap" id="modalCap"></div><div id="modalStats"></div>
+  <button id="restartBtn">⟲ RESTART</button>
+</div></div>
 
 <script>
 "use strict";
+const SLOT_CAP=6, MAX_ROUND=10, START_CAP=50000, IDLE_MS=300000, SELL_VALUE=2600, HIT_MULT=1.2;
+const state={round:1,capital:START_CAP,boxes:[],nextBoxId:1,selectedBoxId:null,department:'FIN',stake:1000,lb:350,hb:650,idleRemaining:IDLE_MS,gameOver:false,stats:{deployed:0,measured:0,hits:0,misses:0,sold:0,plundered:0}};
 
-/* =========================================================
-   QUANTUM MAGIC BOX v1.0 — state & helpers
-   ========================================================= */
+function qrng(max){const b=new Uint32Array(1);crypto.getRandomValues(b);return b[0]%max;}
+function qrngInt(min,max){return min+qrng(max-min+1);}
+const fmt=m=>"$"+Math.round(m).toLocaleString("en-US");
+const pad=n=>String(n).padStart(2,"0");
+const clk=ms=>{const s=Math.max(0,Math.ceil(ms/1000));return pad(Math.floor(s/60))+":"+pad(s%60);};
 
-const SLOT_CAP   = 6;
-const MAX_ROUND  = 10;
-const START_CAP  = 50000;
-const IDLE_MS    = 300 * 1000;   // 300s anti-AFK
-const WARN_MS    = 60 * 1000;    // amber warning at 60s
-const SELL_VALUE = 2600;
-const HIT_MULT   = 1.2;
+function log(msg,cls){const l=document.createElement("div");const t=new Date().toTimeString().slice(0,8);l.innerHTML='<span class="t">['+t+']</span> '+(cls?'<span class="'+cls+'">'+msg+'</span>':msg);document.getElementById("logBar").appendChild(l);document.getElementById("logBar").scrollTop=9999;}
 
-const state = {
-  round: 1,
-  capital: START_CAP,
-  boxes: [],            // all boxes in current round
-  nextBoxId: 1,
-  selectedBoxId: null,
-  department: null,     // 'FIN' only selectable
-  stake: 1000,
-  lb: 350,
-  hb: 650,
-  market: [],           // random-walk series for current round
-  idleRemaining: IDLE_MS,
-  gameOver: false,
-  stats: { deployed: 0, measured: 0, hits: 0, misses: 0, sold: 0, plundered: 0, rounds: 0 }
+function createBox(){
+  const target=qrng(1001);
+  const width=qrngInt(120,380);
+  const offset=qrng(width+1);
+  let lo=target-offset, hi=lo+width;
+  if(lo<0){hi-=lo;lo=0;}
+  if(hi>1000){lo-=(hi-1000);hi=1000;if(lo<0)lo=0;}
+  return{id:state.nextBoxId++,target,lo,hi,status:'super',hit:null,deployed:false,carried:false};
+}
+
+function issueBoxes(n){let a=0;for(let i=0;i<n;i++){if(state.boxes.length>=SLOT_CAP)break;state.boxes.push(createBox());a++;}if(a)log("QRNG issued "+a+" SUPERPOSITION box(es)","good");}
+
+// render
+function render(){
+  document.getElementById("roundVal").textContent=state.round+" / "+MAX_ROUND;
+  document.getElementById("capitalVal").textContent=fmt(state.capital);
+  document.getElementById("slotsVal").textContent=state.boxes.length+" / "+SLOT_CAP;
+  document.getElementById("slotHint").textContent=state.boxes.length+"/"+SLOT_CAP+" SLOTS";
+  document.getElementById("stakePreview").textContent=fmt(state.stake);
+  document.getElementById("lbVal").textContent=state.lb;
+  document.getElementById("hbVal").textContent=state.hb;
+
+  const bl=document.getElementById("boxList");bl.innerHTML="";
+  state.boxes.forEach(b=>{
+    const card=document.createElement("div");
+    card.className="box-card"+(state.selectedBoxId===b.id?" selected":"")+(b.status==='classical'?" classical":"");
+    let tag='';if(b.status==='super')tag='<span class="tag tag-super">SUPERPOSITION</span>';
+    else if(b.status==='deployed')tag='<span class="tag tag-deployed">DEPLOYED</span>';
+    else tag='<span class="tag tag-classical">CLASSICAL</span>';
+    let range='<div class="box-range'+(b.status==='super'?' blurred':'')+'">[ '+b.lo+' , '+b.hi+' ]</div>';
+    let meta='<div class="box-meta">'+(b.carried?'CARRIED · ':'')+'ENV '+(b.hi-b.lo)+'</div>';
+    let actions='';
+    if(b.status==='super')actions='<div class="box-actions"><button onclick="deployBox('+b.id+')">DEPLOY ▸</button></div>';
+    else if(b.status==='deployed')actions='<div class="box-actions"><button disabled style="opacity:.6">◉ AWAITING MEASURE</button></div>';
+    else actions='<div class="box-actions"><button class="amber" onclick="sellBox('+b.id+')">[SELL +'+fmt(SELL_VALUE)+']</button></div>';
+    card.innerHTML='<div class="box-head"><span class="box-id">QBX-'+pad(b.id)+'</span>'+tag+'</div>'+range+meta+actions;
+    bl.appendChild(card);
+  });
+
+  const box=state.boxes.find(x=>x.id===state.selectedBoxId);
+  document.getElementById("measureBtn").disabled=!(box&&box.status==='deployed');
+}
+
+// actions
+window.deployBox=function(id){const b=state.boxes.find(x=>x.id===id);if(!b||b.status!=='super')return;b.status='deployed';state.selectedBoxId=id;state.stats.deployed++;log("QBX-"+pad(id)+" DEPLOYED → FIN","good");render();};
+window.sellBox=function(id){const i=state.boxes.findIndex(x=>x.id===id);if(i<0)return;state.boxes.splice(i,1);state.capital+=SELL_VALUE;state.stats.sold++;log("SELL QBX-"+pad(id)+" → +"+fmt(SELL_VALUE),"good");if(state.selectedBoxId===id)state.selectedBoxId=null;render();};
+
+document.getElementById("measureBtn").onclick=()=>{
+  const b=state.boxes.find(x=>x.id===state.selectedBoxId);if(!b||b.status!=='deployed')return;
+  const hit=b.target>=state.lb&&b.target<=state.hb;b.status='classical';b.hit=hit;state.stats.measured++;hit?state.stats.hits++:state.stats.misses++;
+  if(hit){const g=Math.round(state.stake*HIT_MULT);state.capital+=g;log("HIT! T="+b.target+" → +"+fmt(g),"good");}else{state.capital-=state.stake;log("MISS. T="+b.target+" → −"+fmt(state.stake),"bad");}
+  render();
 };
 
-/* ---------- QRNG (crypto.getRandomValues) ---------- */
-function qrng(maxExclusive) {
-  const buf = new Uint32Array(1);
-  crypto.getRandomValues(buf);
-  return buf[0] % maxExclusive;
-}
-function qrngInt(min, max) { // inclusive
-  return min + qrng(max - min + 1);
-}
-
-/* ---------- formatting ---------- */
-const fmtMoney = n => "$" + Math.round(n).toLocaleString("en-US");
-const pad2 = n => String(n).padStart(2, "0");
-function fmtClock(ms) {
-  const s = Math.max(0, Math.ceil(ms / 1000));
-  return pad2(Math.floor(s / 60)) + ":" + pad2(s % 60);
-}
-
-/* ---------- DOM refs ---------- */
-const $ = id => document.getElementById(id);
-const elRound = $("roundVal"), elCapital = $("capitalVal"), elSlots = $("slotsVal");
-const elIdleBox = $("idleBox"), elIdle = $("idleVal"), elSlotHint = $("slotHint");
-const boxList = $("boxList"), chartCanvas = $("chartCanvas"), ctx = chartCanvas.getContext("2d");
-const chartReadout = $("chartReadout"), measureHint = $("measureHint");
-const stakeInput = $("stakeInput"), stakePreview = $("stakePreview"), stakeErr = $("stakeErr");
-const lbSlider = $("lbSlider"), hbSlider = $("hbSlider");
-const lbInput = $("lbInput"), hbInput = $("hbInput");
-const lbVal = $("lbVal"), hbVal = $("hbVal"), lbErr = $("lbErr"), hbErr = $("hbErr");
-const measureBtn = $("measureBtn"), nextRoundBtn = $("nextRoundBtn");
-const logBar = $("logBar");
-const endModal = $("endModal"), modalBox = $("modalBox");
-
-/* =========================================================
-   LOG
-   ========================================================= */
-function log(msg, cls) {
-  const line = document.createElement("div");
-  const time = new Date().toTimeString().slice(0, 8);
-  line.innerHTML = '<span class="t">[' + time + ']</span> ' +
-    (cls ? '<span class="' + cls + '">' + msg + '</span>' : msg);
-  logBar.appendChild(line);
-  while (logBar.children.length > 60) logBar.removeChild(logBar.firstChild);
-  logBar.scrollTop = logBar.scrollHeight;
-}
-
-/* =========================================================
-   BOX MODEL
-   ========================================================= */
-/*
-  state of a box:
-    'super'      — 叠加态，未部署（卡片区间模糊显示概率幅）
-    'deployed'   — 已 DEPLOY，图表标注正确数字区间，等待 MEASURE
-    'classical'  — 测量坍缩为 CLASSICAL，显示 [SELL +$2,600]
-    (sold boxes are removed from the array)
-*/
-function createBox() {
-  const target = qrng(1001);                 // 0..1000 hidden target (QRNG)
-  const width  = qrngInt(140, 320);          // probability-amplitude envelope width
-  let lo = qrngInt(0, 1000 - width);
-  // guarantee the hidden target lies inside the fuzzy interval
-  if (target < lo || target > lo + width) {
-    lo = Math.max(0, Math.min(1000 - width, target - Math.floor(width / 2)));
-  }
-  return {
-    id: state.nextBoxId++,
-    target,                       // hidden until measured
-    lo,                           // interval LO (probability amplitude)
-    hi: lo + width,               // interval HI
-    status: 'super',
-    hit: null,
-    deployed: false
-  };
-}
-
-function issueBoxes(n) {
-  let added = 0;
-  for (let i = 0; i < n; i++) {
-    if (state.boxes.length >= SLOT_CAP) break;
-    state.boxes.push(createBox());
-    added++;
-  }
-  if (added) log("QRNG 发放 " + added + " 个 SUPERPOSITION 盒子（本回合）", "good");
-}
-
-/* =========================================================
-   MARKET SERIES (random walk, regenerated each round)
-   ========================================================= */
-function genMarket() {
-  const pts = [];
-  let v = qrngInt(280, 720);
-  for (let i = 0; i <= 120; i++) {
-    const drift = (qrng(100) - 50) / 12;
-    const wave = Math.sin(i / 9) * 14 + Math.sin(i / 23) * 22;
-    v = Math.max(20, Math.min(980, v + drift + (qrng(60) - 30) / 5));
-    pts.push(Math.max(10, Math.min(990, v * 0.86 + wave * 0.5 + 70)));
-  }
-  return pts;
-}
-
-/* =========================================================
-   RENDER — top bar
-   ========================================================= */
-function renderTop() {
-  elRound.textContent = state.round + " / " + MAX_ROUND;
-  elCapital.textContent = fmtMoney(state.capital);
-  const used = state.boxes.length;
-  elSlots.textContent = used + " / " + SLOT_CAP;
-  elSlotHint.textContent = used + "/" + SLOT_CAP + " SLOTS";
-}
-
-/* =========================================================
-   RENDER — box cards
-   ========================================================= */
-function statusTag(box) {
-  if (box.status === 'super')      return '<span class="tag tag-super">SUPERPOSITION</span>';
-  if (box.status === 'deployed')   return '<span class="tag tag-deployed">DEPLOYED · FIN</span>';
-  return '<span class="tag tag-classical">CLASSICAL</span>';
-}
-
-function renderBoxes() {
-  boxList.innerHTML = "";
-
-  if (state.boxes.length === 0) {
-    const e = document.createElement("div");
-    e.className = "empty-slot";
-    e.textContent = "SLOT EMPTY // 等待下回合 QRNG 发放";
-    boxList.appendChild(e);
-  }
-
-  state.boxes.forEach(box => {
-    const card = document.createElement("div");
-    card.className = "box-card" +
-      (state.selectedBoxId === box.id ? " selected" : "") +
-      (box.status === 'classical' ? " classical" : "");
-    card.dataset.id = box.id;
-
-    let rangeHtml, actionsHtml = "", metaHtml = "", resultHtml = "";
-
-    if (box.status === 'super') {
-      // 初始模糊区间（概率幅）— blurred digits
-      rangeHtml = '<div class="box-range blurred" title="概率幅 Probability Amplitude">[ ' + box.lo + " , " + box.hi + ' ]</div>';
-      metaHtml = '<div class="box-meta"><span class="qrng">⌁ QRNG</span> TARGET: ??? · ENV WIDTH ' + (box.hi - box.lo) + '</div>';
-      actionsHtml =
-        '<div class="box-actions">' +
-        '<button class="deployBtn" data-id="' + box.id + '">DEPLOY ▸</button>' +
-        '</div>';
-    } else if (box.status === 'deployed') {
-      rangeHtml = '<div class="box-range">[ ' + box.lo + " , " + box.hi + ' ]</div>';
-      metaHtml = '<div class="box-meta"><span class="qrng">⌁ QRNG</span> TARGET: ??? · BAND ANNOTATED</div>';
-      actionsHtml = '<div class="box-actions"><button class="mag" disabled style="opacity:.6">◉ AWAITING MEASURE</button></div>';
-    } else {
-      // classical — measured
-      const resCls = box.hit ? "hit" : "miss";
-      const resTxt = box.hit ? "◉ HIT · T=" + box.target + " ∈ [LB,HB]" : "◉ MISS · T=" + box.target + " OUT OF RANGE";
-      resultHtml = '<div class="box-result ' + resCls + '">' + resTxt + '</div>';
-      rangeHtml = '<div class="box-range">[ ' + box.lo + " , " + box.hi + ' ]</div>';
-      metaHtml = '<div class="box-meta">COLLAPSED → CLASSICAL STATE</div>';
-      actionsHtml =
-        '<div class="box-actions">' +
-        '<button class="amber sellBtn" data-id="' + box.id + '">[SELL +' + fmtMoney(SELL_VALUE) + ']</button>' +
-        '</div>';
-    }
-
-    card.innerHTML =
-      '<div class="box-head"><span class="box-id">QBX-' + pad2(box.id) + '</span>' + statusTag(box) + '</div>' +
-      rangeHtml + metaHtml + resultHtml + actionsHtml;
-    boxList.appendChild(card);
-  });
-}
-
-/* =========================================================
-   RENDER — measure controls
-   ========================================================= */
-function selectedBox() {
-  return state.boxes.find(b => b.id === state.selectedBoxId) || null;
-}
-
-function renderMeasure() {
-  const box = selectedBox();
-  const ready = !!box && box.status === 'deployed' && state.department === 'FIN' && !state.gameOver;
-
-  lbSlider.disabled = hbSlider.disabled = lbInput.disabled = hbInput.disabled = !ready;
-
-  lbSlider.value = lbInput.value = state.lb;
-  hbSlider.value = hbInput.value = state.hb;
-  lbVal.textContent = state.lb;
-  hbVal.textContent = state.hb;
-
-  stakeInput.value = state.stake;
-  stakePreview.textContent = fmtMoney(state.stake);
-
-  // validation
-  stakeErr.textContent = "";
-  lbErr.textContent = "";
-  hbErr.textContent = "";
-  let ok = true;
-
-  if (!(state.stake >= 1)) { stakeErr.textContent = "STAKE 必须 ≥ $1"; ok = false; }
-  else if (state.stake > state.capital) { stakeErr.textContent = "STAKE 超过可用资金"; ok = false; }
-
-  if (state.lb > state.hb) { lbErr.textContent = "LB 必须 ≤ HB"; hbErr.textContent = "HB 必须 ≥ LB"; ok = false; }
-
-  if (!box) measureHint.textContent = "SELECT A BOX → DEPLOY";
-  else if (box.status === 'super') measureHint.textContent = "BOX SUPERPOSITION → 点击 DEPLOY";
-  else if (box.status === 'classical') measureHint.textContent = "COLLAPSED → SELL TO FREE SLOT";
-  else if (state.department !== 'FIN') measureHint.textContent = "SELECT DEPARTMENT: FIN";
-  else measureHint.textContent = "READY TO MEASURE // 选择 LB·HB·STAKE";
-
-  measureBtn.disabled = !(ready && ok);
-}
-
-/* =========================================================
-   RENDER — all
-   ========================================================= */
-function render() {
-  renderTop();
-  renderBoxes();
-  renderMeasure();
-  drawChart();
-}
-
-/* =========================================================
-   CANVAS CHART
-   ========================================================= */
-function resizeCanvas() {
-  const dpr = window.devicePixelRatio || 1;
-  const rect = chartCanvas.getBoundingClientRect();
-  chartCanvas.width = Math.max(300, Math.floor(rect.width * dpr));
-  chartCanvas.height = Math.max(200, Math.floor(rect.height * dpr));
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  drawChart();
-}
-
-function drawChart() {
-  const dpr = window.devicePixelRatio || 1;
-  const W = chartCanvas.width / dpr;
-  const H = chartCanvas.height / dpr;
-  if (!W || !H) return;
-
-  const padL = 46, padR = 14, padT = 14, padB = 26;
-  const plotW = W - padL - padR;
-  const plotH = H - padT - padB;
-  const yOf = v => padT + plotH - (v / 1000) * plotH;   // 0..1000 → y
-
-  ctx.clearRect(0, 0, W, H);
-  ctx.fillStyle = "#07070d";
-  ctx.fillRect(0, 0, W, H);
-
-  // ---- grid ----
-  ctx.lineWidth = 1;
-  ctx.font = "9px monospace";
-  for (let v = 0; v <= 1000; v += 100) {
-    const y = yOf(v);
-    ctx.strokeStyle = v % 500 === 0 ? "rgba(0,240,255,.18)" : "rgba(0,240,255,.07)";
-    ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(W - padR, y); ctx.stroke();
-    ctx.fillStyle = "rgba(92,107,122,.9)";
-    ctx.textAlign = "right";
-    ctx.fillText(String(v), padL - 6, y + 3);
-  }
-  for (let i = 0; i <= 10; i++) {
-    const x = padL + (plotW * i) / 10;
-    ctx.strokeStyle = "rgba(255,0,255,.07)";
-    ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, padT + plotH); ctx.stroke();
-    ctx.fillStyle = "rgba(92,107,122,.7)";
-    ctx.textAlign = "center";
-    ctx.fillText("T" + i, x, H - 8);
-  }
-  // frame
-  ctx.strokeStyle = "rgba(0,240,255,.3)";
-  ctx.strokeRect(padL, padT, plotW, plotH);
-
-  // ---- TARGET BAND (correct numeric interval, semi-transparent) ----
-  const box = selectedBox();
-  const bandBox = box && (box.status === 'deployed' || box.status === 'classical') ? box : null;
-  if (bandBox) {
-    const y1 = yOf(bandBox.hi), y2 = yOf(bandBox.lo);
-    const bandH = y2 - y1;
-    const g = ctx.createLinearGradient(0, y1, 0, y2);
-    if (box.status === 'classical') {
-      g.addColorStop(0, box.hit ? "rgba(0,255,136,.30)" : "rgba(255,45,85,.28)");
-      g.addColorStop(1, box.hit ? "rgba(0,255,136,.12)" : "rgba(255,45,85,.10)");
-      ctx.strokeStyle = box.hit ? "rgba(0,255,136,.9)" : "rgba(255,45,85,.9)";
-    } else {
-      g.addColorStop(0, "rgba(255,0,255,.30)");
-      g.addColorStop(1, "rgba(255,0,255,.10)");
-      ctx.strokeStyle = "rgba(255,0,255,.85)";
-    }
-    ctx.fillStyle = g;
-    ctx.fillRect(padL, y1, plotW, bandH);
-    ctx.setLineDash([6, 4]);
-    ctx.lineWidth = 1.5;
-    ctx.strokeRect(padL, y1, plotW, bandH);
-    ctx.setLineDash([]);
-
-    ctx.fillStyle = "rgba(255,0,255,.95)";
-    ctx.font = "bold 9px monospace";
-    ctx.textAlign = "left";
-    ctx.fillText("TARGET BAND [" + bandBox.lo + "–" + bandBox.hi + "]", padL + 6, y1 - 4);
-  }
-
-  // ---- MARKET LINE ----
-  if (state.market.length > 1) {
-    ctx.save();
-    ctx.shadowColor = "#00f0ff";
-    ctx.shadowBlur = 8;
-    ctx.strokeStyle = "#00f0ff";
-    ctx.lineWidth = 1.6;
-    ctx.beginPath();
-    state.market.forEach((v, i) => {
-      const x = padL + (plotW * i) / (state.market.length - 1);
-      const y = yOf(v);
-      i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
-    });
-    ctx.stroke();
-    ctx.restore();
-  }
-
-  // ---- PREDICTION INTERVAL (solid box) ----
-  const deployed = box && box.status !== 'super';
-  if (deployed || (!box && state.department === 'FIN')) {
-    const y1 = yOf(state.hb), y2 = yOf(state.lb);
-    ctx.save();
-    ctx.strokeStyle = "#ffb000";
-    ctx.lineWidth = 2;
-    ctx.shadowColor = "#ffb000";
-    ctx.shadowBlur = 6;
-    ctx.strokeRect(padL + 2, y1, plotW - 4, y2 - y1);
-    ctx.restore();
-
-    ctx.fillStyle = "rgba(255,176,0,.95)";
-    ctx.font = "bold 9px monospace";
-    ctx.textAlign = "right";
-    ctx.fillText("PREDICTION [" + state.lb + "–" + state.hb + "]", W - padR - 4, y1 - 5);
-  }
-
-  // ---- COLLAPSED TARGET marker ----
-  if (box && box.status === 'classical') {
-    const y = yOf(box.target);
-    ctx.save();
-    ctx.setLineDash([9, 5]);
-    ctx.strokeStyle = "#00ff88";
-    ctx.lineWidth = 1.6;
-    ctx.shadowColor = "#00ff88";
-    ctx.shadowBlur = 8;
-    ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(W - padR, y); ctx.stroke();
-    ctx.restore();
-    ctx.fillStyle = "#00ff88";
-    ctx.font = "bold 10px monospace";
-    ctx.textAlign = "left";
-    ctx.fillText("T = " + box.target + (box.hit ? "  ✓ HIT" : "  ✗ MISS"), padL + 8, y - 5);
-  }
-
-  // ---- axis titles ----
-  ctx.fillStyle = "rgba(0,240,255,.75)";
-  ctx.font = "9px monospace";
-  ctx.textAlign = "left";
-  ctx.fillText("QRNG VALUE 0–1000", padL, padT - 4);
-  ctx.textAlign = "right";
-  ctx.fillText("ROUND " + state.round + "/" + MAX_ROUND, W - padR, padT - 4);
-
-  // ---- readout ----
-  if (!box) {
-    chartReadout.textContent = "AWAITING DEPLOY // 选择左侧盒子并点击 DEPLOY 以标注正确数字区间";
-  } else if (box.status === 'super') {
-    chartReadout.textContent =
-      "QBX-" + pad2(box.id) + " SUPERPOSITION // 概率幅包络 [" + box.lo + ", " + box.hi +
-      "] · 目标值处于坍缩前的叠加态 — 点击 DEPLOY 在图表标注正确数字区间";
-  } else if (box.status === 'deployed') {
-    chartReadout.textContent =
-      "QBX-" + pad2(box.id) + " DEPLOYED → FIN // 正确数字区间 [" + box.lo + ", " + box.hi +
-      "] 已标注（品红色带）· 预测区间 [" + state.lb + ", " + state.hb +
-      "]（琥珀实线框）· 拖动滑块调整后点击 MEASURE";
-  } else {
-    chartReadout.textContent =
-      "QBX-" + pad2(box.id) + " COLLAPSED → CLASSICAL // 目标值 T = " + box.target +
-      (box.hit ? " 落在预测区间内 ✓ 赚 " + fmtMoney(state.stake * HIT_MULT)
-               : " 落在预测区间外 ✗ 亏 " + fmtMoney(state.stake)) +
-      " · 点击 [SELL] 回收 " + fmtMoney(SELL_VALUE) + " 并释放槽位";
-  }
-}
-
-/* =========================================================
-   ACTIONS
-   ========================================================= */
-function selectBox(id) {
-  const box = state.boxes.find(b => b.id === id);
-  if (!box) return;
-  state.selectedBoxId = id;
-  render();
-}
-
-function deployBox(id) {
-  const box = state.boxes.find(b => b.id === id);
-  if (!box || box.status !== 'super') return;
-  if (state.department !== 'FIN') {
-    log("DEPLOY 失败：请先在右侧选择 Department（仅 FIN 可用）", "bad");
-    return;
-  }
-  box.status = 'deployed';
-  state.selectedBoxId = id;
-  state.stats.deployed++;
-  log("QBX-" + pad2(id) + " DEPLOYED → FIN // 图表已标注正确数字区间 [" + box.lo + ", " + box.hi + "]", "good");
-  render();
-}
-
-function sellBox(id) {
-  const idx = state.boxes.findIndex(b => b.id === id);
-  if (idx < 0) return;
-  const box = state.boxes[idx];
-  if (box.status !== 'classical') return;
-
-  state.boxes.splice(idx, 1);
-  state.capital += SELL_VALUE;
-  state.stats.sold++;
-  if (state.selectedBoxId === id) state.selectedBoxId = null;
-  log("出售 QBX-" + pad2(id) + " → +" + fmtMoney(SELL_VALUE) + "（槽位已释放）", "good");
-  render();
-  checkAutoAdvance();
-}
-
-function measure() {
-  const box = selectedBox();
-  if (!box || box.status !== 'deployed' || state.department !== 'FIN') return;
-  if (state.stake < 1 || state.stake > state.capital || state.lb > state.hb) return;
-
-  const hit = box.target >= state.lb && box.target <= state.hb;
-  box.status = 'classical';
-  box.hit = hit;
-  state.stats.measured++;
-  hit ? state.stats.hits++ : state.stats.misses++;
-
-  if (hit) {
-    const gain = Math.round(state.stake * HIT_MULT);
-    state.capital += gain;
-    log("◉ MEASURE HIT! T=" + box.target + " ∈ [" + state.lb + "," + state.hb + "] → +" + fmtMoney(gain), "good");
-  } else {
-    state.capital -= state.stake;
-    log("◉ MEASURE MISS. T=" + box.target + " ∉ [" + state.lb + "," + state.hb + "] → −" + fmtMoney(state.stake), "bad");
-  }
-  if (state.capital < 0) state.capital = 0;
-  render();
-}
-
-/* =========================================================
-   ROUND FLOW
-   ========================================================= */
-function advanceRound(reason) {
-  if (state.gameOver) return;
-  if (state.round >= MAX_ROUND) { endGame(); return; }
-
+// round
+function advanceRound(reason){
+  if(state.gameOver)return;
+  state.boxes=state.boxes.filter(b=>b.status!=='classical');
+  state.boxes.forEach(b=>b.carried=true);
+  if(state.round>=MAX_ROUND){endGame();return;}
   state.round++;
-  state.stats.rounds++;
-  state.boxes = [];
-  state.selectedBoxId = null;
-  state.department = null;
-  document.querySelectorAll(".dept").forEach(d => d.classList.remove("active"));
-
-  state.market = genMarket();
-  issueBoxes(2);
-  resetIdle();
-
-  log("── ROUND " + state.round + "/" + MAX_ROUND + " 开始（" + reason + "）：2 个 SUPERPOSITION 盒子已发放 ──", "warn");
-  render();
+  const free=SLOT_CAP-state.boxes.length;
+  if(free>0)issueBoxes(Math.min(2,free));else log("SLOTS FULL // no new MB","warn");
+  state.selectedBoxId=null;resetIdle();log("── ROUND "+state.round+"/"+MAX_ROUND+" ("+reason+") ──","warn");render();
 }
+document.getElementById("nextRoundBtn").onclick=()=>advanceRound("MANUAL");
 
-function checkAutoAdvance() {
-  if (state.gameOver) return;
-  // 回合结束自动推进：本轮盒子全部出售（槽位清空）且仍有剩余回合
-  if (state.boxes.length === 0 && state.round < MAX_ROUND) {
-    setTimeout(() => {
-      if (!state.gameOver && state.boxes.length === 0 && state.round < MAX_ROUND) {
-        advanceRound("所有盒子已结算出售");
-      }
-    }, 900);
-  } else if (state.boxes.length === 0 && state.round >= MAX_ROUND) {
-    // 第 10 回合全部结算 → 自动进入终局判定
-    setTimeout(() => {
-      if (!state.gameOver && state.boxes.length === 0 && state.round >= MAX_ROUND) endGame();
-    }, 1200);
-  }
-}
+// idle
+let idleInt=null;
+function resetIdle(){state.idleRemaining=IDLE_MS;document.getElementById("idleVal").textContent=clk(state.idleRemaining);}
+function startIdle(){stopIdle();idleInt=setInterval(()=>{state.idleRemaining-=250;document.getElementById("idleVal").textContent=clk(state.idleRemaining);if(state.idleRemaining<=0){state.idleRemaining=IDLE_MS;const loss=Math.round(state.capital*.1);state.capital-=loss;state.stats.plundered++;log("AI PLUNDER −"+fmt(loss),"bad");advanceRound("IDLE");}},250);}
+function stopIdle(){if(idleInt)clearInterval(idleInt);}
+['pointerdown','keydown','input'].forEach(e=>document.addEventListener(e,()=>{state.idleRemaining=IDLE_MS;}));
 
-function endGame() {
-  state.gameOver = true;
-  stopIdleUI();
-  const cap = state.capital;
-  let cls, title, sub, deltaCls;
+// end
+function endGame(){state.gameOver=true;stopIdle();const cap=state.capital;let title,sub;if(cap>55000){title="VICTORY";sub="QUANTUM ALPHA SECURED";}else if(cap>=45000){title="STALEMATE";sub="PROBABILITY FIELD NEUTRAL";}else{title="DEFEAT";sub="WAVEFUNCTION BANKRUPTCY";}document.getElementById("modalTitle").textContent=title;document.getElementById("modalSub").textContent=sub;document.getElementById("modalCap").textContent=fmt(cap);document.getElementById("modalStats").innerHTML="DEPLOYED "+state.stats.deployed+" · HITS "+state.stats.hits+" / MISS "+state.stats.misses+" · SOLD "+state.stats.sold;document.getElementById("endModal").classList.add("show");}
 
-  if (cap > 55000) { cls = ""; title = "VICTORY"; sub = "QUANTUM ALPHA SECURED // 量子超额收益达成"; deltaCls = "up"; }
-  else if (cap >= 45000) { cls = "stalemate"; title = "STALEMATE"; sub = "PROBABILITY FIELD NEUTRAL // 概率场僵持"; deltaCls = "flat"; }
-  else { cls = "defeat"; title = "DEFEAT"; sub = "WAVEFUNCTION BANKRUPTCY // 波函数破产"; deltaCls = "down"; }
-
-  modalBox.className = "modal " + cls;
-  $("modalTitle").textContent = title;
-  $("modalSub").textContent = sub;
-  $("modalCap").textContent = fmtMoney(cap);
-  const delta = cap - START_CAP;
-  const dEl = $("modalDelta");
-  dEl.className = "delta " + deltaCls;
-  dEl.textContent = (delta >= 0 ? "Δ +" : "Δ −") + fmtMoney(Math.abs(delta)) + "  vs 初始 " + fmtMoney(START_CAP);
-  $("modalStats").innerHTML =
-    "初始资金 <b>" + fmtMoney(START_CAP) + "</b> → 最终 <b>" + fmtMoney(cap) + "</b><br>" +
-    "部署 <b>" + state.stats.deployed + "</b> · 测量 <b>" + state.stats.measured + "</b> · " +
-    "命中 <b>" + state.stats.hits + "</b> / 未命中 <b>" + state.stats.misses + "</b><br>" +
-    "出售回收 <b>" + state.stats.sold + "</b> 个 · AI 掠夺 <b>" + state.stats.plundered + "</b> 次";
-
-  endModal.classList.add("show");
-  log("═══ 终局：" + title + " · 最终资金 " + fmtMoney(cap) + " ═══", deltaCls === "up" ? "good" : (deltaCls === "down" ? "bad" : "warn"));
-}
-
-function restart() {
-  state.round = 1;
-  state.capital = START_CAP;
-  state.boxes = [];
-  state.nextBoxId = 1;
-  state.selectedBoxId = null;
-  state.department = null;
-  state.stake = 1000; state.lb = 350; state.hb = 650;
-  state.gameOver = false;
-  state.stats = { deployed: 0, measured: 0, misses: 0, hits: 0, sold: 0, plundered: 0, rounds: 0 };
-  document.querySelectorAll(".dept").forEach(d => d.classList.remove("active"));
-  endModal.classList.remove("show");
-  state.market = genMarket();
-  issueBoxes(2);
-  resetIdle();
-  startIdleUI();
-  logBar.innerHTML = "";
-  log("SIMULATION RESTART // 初始资金 " + fmtMoney(START_CAP) + "，10 回合开始", "good");
-  render();
-}
-
-/* =========================================================
-   ANTI-AFK IDLE TIMER (300s)
-   ========================================================= */
-let idleInterval = null, lastTick = 0;
-
-function resetIdle() {
-  if (state.gameOver) return;
-  state.idleRemaining = IDLE_MS;
-  updateIdleUI();
-}
-
-function updateIdleUI() {
-  elIdle.textContent = fmtClock(state.idleRemaining);
-  if (state.idleRemaining <= WARN_MS) elIdleBox.classList.add("warn");
-  else elIdleBox.classList.remove("warn");
-}
-
-function aiPlunder() {
-  const loss = Math.max(1, Math.round(state.capital * 0.10));
-  state.capital = Math.max(0, state.capital - loss);
-  state.stats.plundered++;
-  log("⚠ AI 强制掠夺：IDLE 归零 → 扣除 10% 资金 −" + fmtMoney(loss), "bad");
-
-  const flash = $("plunderFlash");
-  flash.classList.add("show");
-  setTimeout(() => flash.classList.remove("show"), 1900);
-
-  if (state.round >= MAX_ROUND && !state.gameOver) {
-    render();
-    endGame();
-    return;
-  }
-  advanceRound("AI 强制推进");
-}
-
-function startIdleUI() {
-  stopIdleUI();
-  lastTick = performance.now();
-  idleInterval = setInterval(() => {
-    if (state.gameOver) return;
-    const now = performance.now();
-    state.idleRemaining -= (now - lastTick);
-    lastTick = now;
-    if (state.idleRemaining <= 0) {
-      state.idleRemaining = IDLE_MS; // 防止重复触发
-      updateIdleUI();
-      aiPlunder();
-      return;
-    }
-    updateIdleUI();
-  }, 250);
-}
-function stopIdleUI() { if (idleInterval) clearInterval(idleInterval); idleInterval = null; }
-
-/* any interaction resets the idle timer */
-function armIdleReset() {
-  if (state.gameOver) return;
-  state.idleRemaining = IDLE_MS;
-  updateIdleUI();
-}
-
-/* =========================================================
-   EVENTS
-   ========================================================= */
-document.addEventListener("pointerdown", armIdleReset, true);
-document.addEventListener("keydown", armIdleReset, true);
-document.addEventListener("input", armIdleReset, true);
-document.addEventListener("wheel", armIdleReset, { capture: true, passive: true });
-
-/* box card clicks / buttons */
-boxList.addEventListener("click", e => {
-  const sell = e.target.closest(".sellBtn");
-  if (sell) { sellBox(Number(sell.dataset.id)); return; }
-
-  const dep = e.target.closest(".deployBtn");
-  if (dep) { deployBox(Number(dep.dataset.id)); return; }
-
-  const card = e.target.closest(".box-card");
-  if (card) selectBox(Number(card.dataset.id));
-});
-
-/* department selection — only FIN enabled */
-document.getElementById("deptList").addEventListener("click", e => {
-  const d = e.target.closest(".dept");
-  if (!d) return;
-  if (d.classList.contains("locked")) {
-    log("Department " + d.dataset.dept + " 权限锁定 — 本版本仅 FIN 可用", "bad");
-    return;
-  }
-  document.querySelectorAll(".dept").forEach(x => x.classList.remove("active"));
-  d.classList.add("active");
-  state.department = "FIN";
-  log("Department 选定 → FIN（FINANCIAL QUANT DIVISION）", "good");
-  render();
-});
-
-/* stake */
-stakeInput.addEventListener("input", () => {
-  const v = Math.floor(Number(stakeInput.value));
-  state.stake = isNaN(v) ? 0 : v;
-  renderMeasure();
-  drawChart();
-});
-
-/* bounds — slider ↔ number sync, LB ≤ HB enforced softly */
-function setLb(v) {
-  state.lb = Math.max(0, Math.min(1000, Math.round(v)));
-  renderMeasure(); drawChart();
-}
-function setHb(v) {
-  state.hb = Math.max(0, Math.min(1000, Math.round(v)));
-  renderMeasure(); drawChart();
-}
-
-lbSlider.addEventListener("input", () => setLb(Number(lbSlider.value)));
-hbSlider.addEventListener("input", () => setHb(Number(hbSlider.value)));
-lbInput.addEventListener("input", () => { if (lbInput.value !== "") setLb(Number(lbInput.value)); });
-hbInput.addEventListener("input", () => { if (hbInput.value !== "") setHb(Number(hbInput.value)); });
-
-/* measure / next round / restart */
-measureBtn.addEventListener("click", measure);
-nextRoundBtn.addEventListener("click", () => {
-  if (state.gameOver) return;
-  if (state.round >= MAX_ROUND) { endGame(); return; }
-  advanceRound("手动 NEXT ROUND");
-});
-$("restartBtn").addEventListener("click", restart);
-
-window.addEventListener("resize", resizeCanvas);
-
-/* =========================================================
-   BOOT
-   ========================================================= */
-function boot() {
-  state.market = genMarket();
-  issueBoxes(2);
-  startIdleUI();
-  log("QUANTUM MAGIC BOX v1.0 上线 // 初始资金 " + fmtMoney(START_CAP) + " · 槽位上限 " + SLOT_CAP + " · 10 回合", "good");
-  log("QRNG（crypto.getRandomValues）就绪 — 每回合自动发放 2 个 SUPERPOSITION 盒子", "warn");
-  log("防挂机协议启动：300 秒 IDLE → AI 掠夺 10% 并强制推进回合", "warn");
-  render();
-  resizeCanvas();
-}
-boot();
+// boot
+state.boxes.push(...Array.from({length:0})); // placeholder
+crypto.getRandomValues(new Uint32Array(1)); // warm up
+issueBoxes(2);render();startIdle();log("QUANTUM MAGIC BOX v1.0 ONLINE // 10 ROUNDS","good");
 </script>
 </body>
 </html>
