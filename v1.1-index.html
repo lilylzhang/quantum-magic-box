@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Quantum Magic Box v1.1</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+:root {
+  --bg: #0a0a0f; --bg2: #0e0e16; --bg3: #12121d;
+  --cyan: #00f0ff; --magenta: #ff00ff; --amber: #ffb000;
+  --green: #00ff88; --red: #ff2d55; --text: #c8d6e5; --dim: #5c6b7a; --border: rgba(0,240,255,0.35);
+}
+
+html, body { background: var(--bg); }
+body {
+  min-width: 1024px;
+  font-family: "JetBrains Mono", "Cascadia Mono", Consolas, monospace;
+  color: var(--text);
+  background: radial-gradient(ellipse at 20% 0%, rgba(255,0,255,0.06), transparent 50%),
+              radial-gradient(ellipse at 80% 100%, rgba(0,240,255,0.06), transparent 50%), var(--bg);
+  overflow-x: auto; user-select: none; -webkit-font-smoothing: antialiased;
+}
+
+body::before {
+  content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 9999;
+  background: repeating-linear-gradient(to bottom, rgba(0,0,0,0) 0px, rgba(0,0,0,0) 2px, rgba(0,0,0,0.18) 3px, rgba(0,0,0,0) 4px);
+  mix-blend-mode: multiply;
+}
+
+.topbar { display: flex; align-items: center; gap: 24px; padding: 10px 20px; background: linear-gradient(180deg,#10101a 0%,#0a0a0f 100%); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 50; }
+.logo { font-size: 16px; font-weight: bold; letter-spacing: 3px; color: var(--cyan); text-shadow: 0 0 8px var(--cyan); white-space: nowrap; }
+.logo .ver { color: var(--magenta); font-size: 11px; margin-left: 6px; }
+.top-stat { padding: 5px 14px; border: 1px solid var(--border); background: rgba(0,240,255,0.05); font-size: 12px; color: var(--dim); white-space: nowrap; clip-path: polygon(8px 0,100% 0,100% calc(100%-8px),calc(100%-8px) 100%,0 100%,0 8px); }
+.top-stat b { color: var(--cyan); font-size: 14px; }
+.top-stat.capital b { color: var(--amber); }
+.top-stat.idle { border-color: rgba(255,176,0,.5); }
+.top-stat.idle b { color: var(--amber); }
+.top-stat.idle.warn { animation: blinkWarn .5s steps(2) infinite; border-color: var(--amber); box-shadow: 0 0 14px rgba(255,176,0,.6); }
+@keyframes blinkWarn { to { background: rgba(255,176,0,.28); } }
+.spacer { flex: 1; }
+
+button { font-family: inherit; font-size: 12px; letter-spacing: 2px; color: var(--cyan); background: rgba(0,240,255,0.07); border: 1px solid var(--cyan); padding: 8px 16px; cursor: pointer; text-transform: uppercase; transition: all .15s; clip-path: polygon(8px 0,100% 0,100% calc(100%-8px),calc(100%-8px) 100%,0 100%,0 8px); }
+button:hover:not(:disabled) { background: rgba(0,240,255,0.22); box-shadow: 0 0 14px rgba(0,240,255,0.6); }
+button:disabled { opacity: .3; cursor: not-allowed; }
+button.amber { color: var(--amber); border-color: var(--amber); background: rgba(255,176,0,.07); }
+button.amber:hover:not(:disabled) { background: rgba(255,176,0,.2); box-shadow: 0 0 14px rgba(255,176,0,.6); }
+button.magenta { color: var(--magenta); border-color: var(--magenta); background: rgba(255,0,255,.07); }
+button.magenta:hover:not(:disabled) { background: rgba(255,0,255,.2); box-shadow: 0 0 14px rgba(255,0,255,.6); }
+
+.layout { display: grid; grid-template-columns: 320px minmax(480px,1fr) 260px; gap: 14px; padding: 14px 20px; align-items: start; }
+.panel { background: var(--bg2); border: 1px solid rgba(0,240,255,0.25); position: relative; }
+.panel::before, .panel::after { content: ""; position: absolute; width: 12px; height: 12px; border: 2px solid var(--cyan); }
+.panel::before { top: -2px; left: -2px; border-right: 0; border-bottom: 0; }
+.panel::after { bottom: -2px; right: -2px; border-left: 0; border-top: 0; }
+.panel-title { padding: 8px 12px; font-size: 11px; letter-spacing: 3px; color: var(--magenta); border-bottom: 1px solid rgba(255,0,255,0.3); background: rgba(255,0,255,0.05); display: flex; justify-content: space-between; }
+
+.box-list { padding: 10px; display: flex; flex-direction: column; gap: 10px; max-height: 520px; overflow-y: auto; }
+.box-card { border: 1px solid rgba(0,240,255,0.3); background: rgba(0,240,255,0.05); padding: 9px 10px; cursor: pointer; transition: all .15s; }
+.box-card:hover { border-color: var(--cyan); box-shadow: 0 0 12px rgba(0,240,255,.35); }
+.box-card.selected { border-color: var(--magenta); box-shadow: 0 0 16px rgba(255,0,255,.55); background: rgba(255,0,255,0.08); }
+.box-card.classical { border-color: rgba(255,176,0,.5); }
+.box-card.classical.selected { border-color: var(--amber); box-shadow: 0 0 16px rgba(255,176,0,.55); }
+.box-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+.box-id { font-size: 13px; color: var(--cyan); font-weight: bold; }
+.box-card.classical .box-id { color: var(--amber); }
+.tag { font-size: 9px; padding: 2px 6px; border: 1px solid; clip-path: polygon(5px 0,100% 0,100% calc(100%-5px),calc(100%-5px) 100%,0 100%,0 5px); }
+.tag-super { color: var(--magenta); border-color: var(--magenta); }
+.tag-deployed { color: var(--cyan); border-color: var(--cyan); }
+.tag-classical { color: var(--amber); border-color: var(--amber); }
+.box-range { font-size: 15px; color: var(--amber); margin-bottom: 4px; }
+.box-range.blurred { filter: blur(2.2px); }
+.box-meta { font-size: 9.5px; color: var(--dim); margin-bottom: 7px; }
+.box-actions { display: flex; gap: 6px; }
+.box-actions button { flex: 1; padding: 6px 4px; font-size: 10px; }
+.box-result { font-size: 11px; margin-bottom: 6px; font-weight: bold; }
+.box-result.hit { color: var(--green); }
+.box-result.miss { color: var(--red); }
+
+.dept-list { padding: 10px; display: flex; flex-direction: column; gap: 9px; }
+.dept { border: 1px solid rgba(92,107,122,.45); padding: 9px 10px; position: relative; }
+.dept .d-name { font-size: 13px; color: var(--dim); font-weight: bold; }
+.dept .d-sub { font-size: 9px; color: var(--dim); margin-top: 3px; }
+.dept.enabled.active { border-color: var(--cyan); }
+.dept.enabled.active .d-name { color: var(--cyan); }
+.dept.locked { opacity: .4; }
+.dept .lock { position: absolute; top: 4px; right: 8px; font-size: 9px; color: var(--red); letter-spacing: 1px; }
+
+.measure-grid { display: grid; grid-template-columns: 220px 1fr 1fr 200px; gap: 18px; padding: 14px 16px; }
+.ctl label { display: flex; justify-content: space-between; font-size: 10px; color: var(--magenta); margin-bottom: 7px; letter-spacing: 1px; }
+.ctl input[type="number"] { width: 100%; font-family: inherit; font-size: 15px; color: var(--cyan); background: #07070d; border: 1px solid rgba(0,240,255,.4); padding: 8px 10px; outline: none; }
+.ctl input[type="number"]:focus { border-color: var(--cyan); box-shadow: 0 0 8px rgba(0,240,255,.3); }
+input[type="range"] { width: 100%; height: 6px; background: linear-gradient(90deg,var(--magenta),var(--cyan)); outline: none; margin: 9px 0 4px; cursor: pointer; }
+.measure-btn-wrap { display: flex; flex-direction: column; gap: 8px; }
+#measureBtn { font-size: 15px; padding: 14px 10px; color: var(--magenta); border-color: var(--magenta); background: rgba(255,0,255,.1); }
+
+.logbar { margin-top: 12px; border: 1px solid rgba(0,240,255,.22); padding: 8px 12px; height: 76px; overflow-y: auto; font-size: 10.5px; line-height: 1.7; color: var(--dim); background: #07070d; }
+.logbar .t { color: var(--magenta); }
+.logbar .good { color: var(--green); }
+.logbar .bad { color: var(--red); }
+.logbar .warn { color: var(--amber); }
+
+.modal-mask { position: fixed; inset: 0; background: rgba(3,3,8,0.92); display: none; align-items: center; justify-content: center; z-index: 500; }
+.modal-mask.show { display: flex; }
+.modal { width: 560px; padding: 42px 38px; text-align: center; background: var(--bg2); border: 2px solid var(--green); clip-path: polygon(20px 0,100% 0,100% calc(100%-20px),calc(100%-20px) 100%,0 100%,0 20px); }
+.modal.defeat { border-color: var(--red); }
+.modal.stalemate { border-color: var(--amber); }
+.modal h1 { font-size: 46px; letter-spacing: 8px; }
+.modal .sub { font-size: 12px; color: var(--dim); margin-bottom: 24px; letter-spacing: 2px; }
+.modal .final-cap { font-size: 30px; color: var(--cyan); margin-bottom: 6px; }
+.modal .final-stats { font-size: 11px; color: var(--dim); margin-bottom: 24px; line-height: 1.8; }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="logo">◈ QUANTUM MAGIC BOX <span class="ver">v1.1</span></div>
+  <div class="top-stat">ROUND <b id="roundVal">1 / 10</b></div>
+  <div class="top-stat capital">CAPITAL <b id="capitalVal">$50,000</b></div>
+  <div class="top-stat">SLOTS <b id="slotsVal">0 / 6</b></div>
+  <div class="top-stat idle" id="idleBox">IDLE <b id="idleVal">05:00</b> / 05:00</div>
+  <div class="spacer"></div>
+  <button class="amber" id="nextRoundBtn">NEXT ROUND ▶</button>
+</header>
+
+<div class="layout">
+  <section class="panel">
+    <div class="panel-title">◈ QUANTUM BOXES <span id="slotHint">0/6</span></div>
+    <div class="box-list" id="boxList"></div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-title">◈ MARKET FIELD <span>CANVAS</span></div>
+    <div style="padding:10px"><canvas id="chartCanvas" width="600" height="340" style="width:100%;height:340px;background:#07070d;display:block"></canvas></div>
+    <div class="logbar" id="logBar"></div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-title">◈ DEPARTMENT <span>FIN ONLY</span></div>
+    <div class="dept-list" id="deptList">
+      <div class="dept enabled active" data-dept="FIN"><div class="d-name">FIN</div><div class="d-sub">FINANCIAL QUANT · ACTIVE</div></div>
+      <div class="dept locked" data-dept="SNS"><span class="lock">LOCKED</span><div class="d-name">SNS</div><div class="d-sub">SENSOR · LOCKED</div></div>
+      <div class="dept locked" data-dept="COM"><span class="lock">LOCKED</span><div class="d-name">COM</div><div class="d-sub">COMMS · LOCKED</div></div>
+      <div class="dept locked" data-dept="OB"><span class="lock">LOCKED</span><div class="d-name">OB</div><div class="d-sub">OPS · LOCKED</div></div>
+    </div>
+  </section>
+</div>
+
+<div class="layout" style="grid-template-columns: 1fr">
+  <section class="panel">
+    <div class="panel-title">◈ MEASURE CONTROL <span id="measureHint">SELECT A BOX</span></div>
+    <div class="measure-grid">
+      <div class="ctl"><label>STAKE <span id="stakePreview">$1,000</span></label><input type="number" id="stakeInput" value="1000" min="1"></div>
+      <div class="ctl"><label>LB <span id="lbVal">350</span></label><input type="range" id="lbSlider" min="0" max="1000" value="350"><input type="number" id="lbInput" value="350" min="0" max="1000"></div>
+      <div class="ctl"><label>HB <span id="hbVal">650</span></label><input type="range" id="hbSlider" min="0" max="1000" value="650"><input type="number" id="hbInput" value="650" min="0" max="1000"></div>
+      <div class="measure-btn-wrap"><button id="measureBtn" disabled>◉ MEASURE</button></div>
+    </div>
+  </section>
+</div>
+
+<div class="modal-mask" id="endModal"><div class="modal" id="modalBox">
+  <h1 id="modalTitle">VICTORY</h1><div class="sub" id="modalSub"></div>
+  <div class="final-cap" id="modalCap"></div><div class="final-stats" id="modalStats"></div>
+  <button id="restartBtn">⟲ RESTART</button>
+</div></div>
+
+<script>
+"use strict";
+const SLOT_CAP=6, MAX_ROUND=10, START_CAP=50000, IDLE_MS=300000, WARN_MS=15000, SELL_VALUE=2600, HIT_MULT=1.2;
+const state={round:1,capital:START_CAP,boxes:[],nextBoxId:1,selectedBoxId:null,department:'FIN',stake:1000,lb:350,hb:650,idleRemaining:IDLE_MS,gameOver:false,stats:{deployed:0,measured:0,hits:0,misses:0,sold:0,plundered:0}};
+
+// QRNG via crypto.getRandomValues
+function qrng(max){const b=new Uint32Array(1);crypto.getRandomValues(b);return b[0]%max;}
+function qrngInt(min,max){return min+qrng(max-min+1);}
+const fmt=m=>"$"+Math.round(m).toLocaleString("en-US");
+const pad=n=>String(n).padStart(2,"0");
+const clk=ms=>{const s=Math.max(0,Math.ceil(ms/1000));return pad(Math.floor(s/60))+":"+pad(s%60);};
+
+function log(msg,cls){const l=document.createElement("div");const t=new Date().toTimeString().slice(0,8);l.innerHTML='<span class="t">['+t+']</span> '+(cls?'<span class="'+cls+'">'+msg+'</span>':msg);const lb=document.getElementById("logBar");lb.appendChild(l);lb.scrollTop=9999;}
+
+// Box generation: T inside [lo,hi], NOT centered, width 120~380
+function createBox(){
+  const target=qrng(1001); // 0~1000
+  const width=qrngInt(120,380);
+  // Random offset so target is NOT in center: ensure target is within [lo, hi] but biased off-center
+  const maxLo=Math.min(target, 1000-width);
+  const minLo=Math.max(0, target-width);
+  // Pick lo such that target is inside but not centered
+  let lo;
+  do { lo=qrngInt(minLo, maxLo); } while (lo === target - Math.floor(width/2));
+  let hi=lo+width;
+  if(hi>1000){hi=1000;lo=Math.max(0,hi-width);}
+  // currentT is the wandering value, starts at target
+  return{id:state.nextBoxId++,target,currentT:target,lo,hi,status:'super',hit:null,deployed:false,carried:false,measured:false};
+}
+
+function issueBoxes(n){let a=0;for(let i=0;i<n;i++){if(state.boxes.filter(b=>b.status!=='classical').length>=SLOT_CAP)break;state.boxes.push(createBox());a++;}if(a)log("QRNG issued "+a+" SUPERPOSITION box(es)","good");}
+
+// T wandering: ±1~3 per frame, clamped within [lo,hi]
+function wanderT(box){
+  if(box.status!=='deployed' && box.status!=='super') return;
+  const delta=qrngInt(1,3)*(qrng(2)?1:-1);
+  let nt=box.currentT+delta;
+  if(nt<box.lo) nt=box.lo+1;
+  if(nt>box.hi) nt=box.hi-1;
+  box.currentT=nt;
+}
+
+// Canvas rendering
+let chartData=[];
+function initChart(){chartData=[];for(let i=0;i<60;i++)chartData.push(500+qrngInt(-200,200));}
+function drawChart(){
+  const canvas=document.getElementById("chartCanvas");
+  const ctx=canvas.getContext("2d");
+  const W=canvas.width, H=canvas.height;
+  ctx.clearRect(0,0,W,H);
+  // Grid
+  ctx.strokeStyle="rgba(0,240,255,0.08)";ctx.lineWidth=1;
+  for(let i=0;i<H;i+=40){ctx.beginPath();ctx.moveTo(0,i);ctx.lineTo(W,i);ctx.stroke();}
+  for(let i=0;i<W;i+=60){ctx.beginPath();ctx.moveTo(i,0);ctx.lineTo(i,H);ctx.stroke();}
+  // Scrolling stock line (cyan)
+  chartData.shift();chartData.push(chartData[chartData.length-1]+qrngInt(-15,15));
+  if(chartData[chartData.length-1]<50)chartData[chartData.length-1]=50;
+  if(chartData[chartData.length-1]>950)chartData[chartData.length-1]=950;
+  ctx.strokeStyle="#00f0ff";ctx.lineWidth=1.5;ctx.beginPath();
+  chartData.forEach((v,i)=>{const x=(i/W)*W;const y=H-v*(H/1000);if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);});
+  ctx.stroke();
+  // Selected box overlay
+  const box=state.boxes.find(x=>x.id===state.selectedBoxId);
+  if(box && box.status!=='classical'){
+    // Purple T dot
+    const tx=W-30;const ty=H-box.currentT*(H/1000);
+    ctx.fillStyle="#ff00ff";ctx.beginPath();ctx.arc(tx,ty,5,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle="#ff00ff";ctx.font="10px monospace";ctx.fillText("T="+box.currentT,tx-20,ty-10);
+    // Orange LB/HB dashed lines
+    if(box.status==='deployed'){
+      ctx.strokeStyle="#ffb000";ctx.lineWidth=1;ctx.setLineDash([5,5]);
+      const lby=H-state.lb*(H/1000);ctx.beginPath();ctx.moveTo(0,lby);ctx.lineTo(W,lby);ctx.stroke();
+      const hby=H-state.hb*(H/1000);ctx.beginPath();ctx.moveTo(0,hby);ctx.lineTo(W,hby);ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle="#ffb000";ctx.font="10px monospace";
+      ctx.fillText("LB="+state.lb,10,lby-4);ctx.fillText("HB="+state.hb,10,hby-4);
+    }
+  }
+  // Wander all active boxes
+  state.boxes.forEach(b=>{if(b.status!=='classical') wanderT(b);});
+}
+
+// Render
+function render(){
+  document.getElementById("roundVal").textContent=state.round+" / "+MAX_ROUND;
+  document.getElementById("capitalVal").textContent=fmt(state.capital);
+  const activeCount=state.boxes.filter(b=>b.status!=='classical').length;
+  document.getElementById("slotsVal").textContent=activeCount+" / "+SLOT_CAP;
+  document.getElementById("slotHint").textContent=activeCount+"/"+SLOT_CAP+" SLOTS";
+  document.getElementById("stakePreview").textContent=fmt(state.stake);
+  document.getElementById("lbVal").textContent=state.lb;
+  document.getElementById("hbVal").textContent=state.hb;
+  document.getElementById("lbSlider").value=state.lb;
+  document.getElementById("hbSlider").value=state.hb;
+  document.getElementById("lbInput").value=state.lb;
+  document.getElementById("hbInput").value=state.hb;
+  document.getElementById("stakeInput").value=state.stake;
+
+  const bl=document.getElementById("boxList");bl.innerHTML="";
+  state.boxes.forEach(b=>{
+    const card=document.createElement("div");
+    card.className="box-card"+(state.selectedBoxId===b.id?" selected":"")+(b.status==='classical'?" classical":"");
+    card.onclick=()=>{state.selectedBoxId=b.id;render();};
+    let tag='';if(b.status==='super')tag='<span class="tag tag-super">SUPERPOSITION</span>';
+    else if(b.status==='deployed')tag='<span class="tag tag-deployed">DEPLOYED</span>';
+    else tag='<span class="tag tag-classical">CLASSICAL</span>';
+    let range='<div class="box-range'+(b.status==='super'?' blurred':'')+'">[ '+b.lo+' , '+b.hi+' ]</div>';
+    let meta='<div class="box-meta">'+(b.carried?'CARRIED · ':'')+'ENV '+(b.hi-b.lo)+'</div>';
+    let result='';
+    if(b.status==='classical'){result='<div class="box-result '+(b.hit?'hit':'miss')+'">'+(b.hit?'◉ HIT T='+b.target:'✕ MISS T='+b.target)+'</div>';}
+    let actions='';
+    if(b.status==='super')actions='<div class="box-actions"><button class="magenta" onclick="event.stopPropagation();deployBox('+b.id+')">DEPLOY ▸</button></div>';
+    else if(b.status==='deployed')actions='<div class="box-actions"><button disabled style="opacity:.6">◉ AWAITING MEASURE</button></div>';
+    else actions='<div class="box-actions"><button class="amber" onclick="event.stopPropagation();sellBox('+b.id+')">[SELL +'+fmt(SELL_VALUE)+']</button></div>';
+    card.innerHTML='<div class="box-head"><span class="box-id">QBX-'+pad(b.id)+'</span>'+tag+'</div>'+range+meta+result+actions;
+    bl.appendChild(card);
+  });
+
+  const box=state.boxes.find(x=>x.id===state.selectedBoxId);
+  const measureHint=document.getElementById("measureHint");
+  const measureBtn=document.getElementById("measureBtn");
+  if(!box){measureHint.textContent="SELECT A BOX";measureBtn.disabled=true;}
+  else if(box.status==='super'){measureHint.textContent="QBX-"+pad(box.id)+" → DEPLOY FIRST";measureBtn.disabled=true;}
+  else if(box.status==='deployed'){measureHint.textContent="QBX-"+pad(box.id)+" → SET BOUNDS & MEASURE";measureBtn.disabled=false;}
+  else {measureHint.textContent="QBX-"+pad(box.id)+" → CLASSICAL";measureBtn.disabled=true;}
+
+  // Idle warning
+  const idleBox=document.getElementById("idleBox");
+  if(state.idleRemaining<=WARN_MS && state.idleRemaining>0) idleBox.classList.add("warn");
+  else idleBox.classList.remove("warn");
+}
+
+// Actions
+window.deployBox=function(id){
+  const b=state.boxes.find(x=>x.id===id);if(!b||b.status!=='super')return;
+  b.status='deployed';b.deployed=true;state.selectedBoxId=id;state.stats.deployed++;
+  // Initialize sliders to box bounds
+  state.lb=b.lo+Math.floor((b.hi-b.lo)*0.3);state.hb=b.lo+Math.floor((b.hi-b.lo)*0.7);
+  log("QBX-"+pad(id)+" DEPLOYED → FIN","good");render();
+};
+window.sellBox=function(id){
+  const i=state.boxes.findIndex(x=>x.id===id);if(i<0)return;
+  state.boxes.splice(i,1);state.capital+=SELL_VALUE;state.stats.sold++;
+  log("SELL QBX-"+pad(id)+" → +"+fmt(SELL_VALUE),"good");
+  if(state.selectedBoxId===id)state.selectedBoxId=null;render();
+};
+
+// Slider/input sync
+function clampBounds(){
+  const box=state.boxes.find(x=>x.id===state.selectedBoxId);
+  if(box && box.status==='deployed'){
+    if(state.lb<box.lo)state.lb=box.lo;
+    if(state.hb>box.hi)state.hb=box.hi;
+    if(state.lb>state.hb)state.lb=state.hb;
+  }
+  document.getElementById("lbSlider").value=state.lb;
+  document.getElementById("hbSlider").value=state.hb;
+  document.getElementById("lbInput").value=state.lb;
+  document.getElementById("hbInput").value=state.hb;
+  document.getElementById("lbVal").textContent=state.lb;
+  document.getElementById("hbVal").textContent=state.hb;
+}
+
+document.getElementById("lbSlider").oninput=()=>{state.lb=parseInt(document.getElementById("lbSlider").value);if(state.hb<state.lb)state.hb=state.lb;clampBounds();};
+document.getElementById("hbSlider").oninput=()=>{state.hb=parseInt(document.getElementById("hbSlider").value);if(state.lb>state.hb)state.lb=state.hb;clampBounds();};
+document.getElementById("lbInput").onchange=()=>{state.lb=parseInt(document.getElementById("lbInput").value)||0;clampBounds();};
+document.getElementById("hbInput").onchange=()=>{state.hb=parseInt(document.getElementById("hbInput").value)||0;clampBounds();};
+document.getElementById("stakeInput").onchange=()=>{state.stake=parseInt(document.getElementById("stakeInput").value)||1;document.getElementById("stakePreview").textContent=fmt(state.stake);};
+
+document.getElementById("measureBtn").onclick=()=>{
+  const b=state.boxes.find(x=>x.id===state.selectedBoxId);if(!b||b.status!=='deployed')return;
+  // Collapse: T stops wandering, fixed at currentT
+  b.target=b.currentT;b.measured=true;
+  const hit=b.target>=state.lb&&b.target<=state.hb;b.status='classical';b.hit=hit;state.stats.measured++;hit?state.stats.hits++:state.stats.misses++;
+  if(hit){const g=Math.round(state.stake*HIT_MULT);state.capital+=g;log("HIT! T="+b.target+" ∈ ["+state.lb+","+state.hb+"] → +"+fmt(g),"good");}
+  else{state.capital-=state.stake;log("MISS. T="+b.target+" ∉ ["+state.lb+","+state.hb+"] → −"+fmt(state.stake),"bad");}
+  state.selectedBoxId=null;render();
+};
+
+// Round advance
+function advanceRound(reason){
+  if(state.gameOver)return;
+  // Remove classical boxes (they were either measured or sold; sold already removed)
+  state.boxes=state.boxes.filter(b=>b.status!=='classical');
+  // Mark remaining as carried
+  state.boxes.forEach(b=>{b.carried=true;b.selected=false;});
+  if(state.round>=MAX_ROUND){endGame();return;}
+  state.round++;
+  const free=SLOT_CAP-state.boxes.filter(b=>b.status!=='classical').length;
+  if(free>0)issueBoxes(Math.min(2,free));else log("SLOTS FULL // no new boxes issued","warn");
+  state.selectedBoxId=null;resetIdle();
+  log("── ROUND "+state.round+"/"+MAX_ROUND+" ("+reason+") ──","warn");render();
+}
+document.getElementById("nextRoundBtn").onclick=()=>advanceRound("MANUAL");
+
+// Idle timer
+let idleInt=null;
+function resetIdle(){state.idleRemaining=IDLE_MS;document.getElementById("idleVal").textContent=clk(state.idleRemaining);document.getElementById("idleBox").classList.remove("warn");}
+function startIdle(){
+  stopIdle();
+  idleInt=setInterval(()=>{
+    state.idleRemaining-=250;
+    document.getElementById("idleVal").textContent=clk(state.idleRemaining);
+    if(state.idleRemaining<=WARN_MS && state.idleRemaining>0){document.getElementById("idleBox").classList.add("warn");if(state.idleRemaining===WARN_MS)log("WARNING: 15s idle threshold","warn");}
+    if(state.idleRemaining<=0){state.idleRemaining=IDLE_MS;const loss=Math.round(state.capital*.1);state.capital-=loss;state.stats.plundered++;log("AI PLUNDER −"+fmt(loss),"bad");advanceRound("IDLE");}
+  },250);
+}
+function stopIdle(){if(idleInt){clearInterval(idleInt);idleInt=null;}}
+['pointerdown','keydown','input'].forEach(e=>document.addEventListener(e,()=>{if(!state.gameOver)resetIdle();}));
+
+// End game
+function endGame(){
+  state.gameOver=true;stopIdle();
+  const cap=state.capital;let title,sub,cls;
+  if(cap>55000){title="VICTORY";sub="QUANTUM ALPHA SECURED";cls="";}
+  else if(cap>=45000){title="STALEMATE";sub="PROBABILITY FIELD NEUTRAL";cls="stalemate";}
+  else{title="DEFEAT";sub="WAVEFUNCTION BANKRUPTCY";cls="defeat";}
+  const mb=document.getElementById("modalBox");mb.className="modal "+cls;
+  document.getElementById("modalTitle").textContent=title;document.getElementById("modalTitle").style.color=cap>55000?'var(--green)':cap>=45000?'var(--amber)':'var(--red)';
+  document.getElementById("modalSub").textContent=sub;
+  document.getElementById("modalCap").textContent=fmt(cap);
+  document.getElementById("modalStats").innerHTML="DEPLOYED "+state.stats.deployed+" &nbsp;·&nbsp; HITS "+state.stats.hits+" / "+state.stats.misses+" MISS &nbsp;·&nbsp; SOLD "+state.stats.sold+" &nbsp;·&nbsp; PLUNDERED "+state.stats.plundered;
+  document.getElementById("endModal").classList.add("show");
+}
+document.getElementById("restartBtn").onclick=()=>{location.reload();};
+
+// Boot
+crypto.getRandomValues(new Uint32Array(1));
+initChart();
+issueBoxes(2);render();startIdle();
+log("QUANTUM MAGIC BOX v1.1 ONLINE // 10 ROUNDS // FIN ONLY","good");
+
+// Animation loop
+function animLoop(){if(!state.gameOver){drawChart();}requestAnimationFrame(animLoop);}
+requestAnimationFrame(animLoop);
+</script>
+</body>
+</html>
