@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Quantum Magic Box v1.4.1</title>
+<title>Quantum Magic Box v1.4.2</title>
 <style>
   :root {
     --bg: #0a0e1a; --bg-panel: #0d1322; --bg-card: #10182b; --bg-inset: #070b14;
@@ -42,7 +42,7 @@
   .boxes { display: flex; flex-direction: column; gap: 6px; flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 8px; }
   .box-card { background: var(--bg-card); border: 1px solid var(--line-soft); border-left: 3px solid var(--gray); border-radius: 5px; padding: 8px 10px; }
   .box-card.superposition { border-left-color: var(--cyan); }
-  .box-card.classical { border-left-color: var(--gray); opacity: .6; }
+  .box-card.classical { border-left-color: var(--gray); opacity: .85; }
   .box-card.measured { border-left-color: var(--green); }
   .box-card .row1 { display: flex; align-items: center; justify-content: space-between; margin-bottom: 5px; }
   .box-id { font-size: 11px; font-weight: 700; color: #e8f6ff; }
@@ -125,8 +125,8 @@
   .btn-restart { background: var(--amber); color: var(--bg); border: none; padding: 10px 24px; font-family: inherit; font-size: 11px; font-weight: 700; letter-spacing: .14em; border-radius: 4px; cursor: pointer; margin-top: 12px; }
   .wire::-webkit-scrollbar, .boxes::-webkit-scrollbar { width: 5px; }
   .wire::-webkit-scrollbar-thumb, .boxes::-webkit-scrollbar-thumb { background: #1e2b4d; border-radius: 3px; }
-  .sell-urgent { background: rgba(255,95,122,0.15); border: 1px solid var(--red); border-radius: 4px; padding: 6px 8px; font-size: 9px; color: var(--red); margin: 6px 8px; animation: flash 1.5s ease-in-out infinite; }
-  .sell-urgent[hidden] { display: none; }
+  .sell-banner { background: rgba(255,95,122,0.15); border: 1px solid var(--red); border-radius: 4px; padding: 6px 8px; font-size: 9px; color: var(--red); margin: 6px 8px; animation: flash 1.5s ease-in-out infinite; }
+  .sell-banner[hidden] { display: none; }
 </style>
 </head>
 <body>
@@ -136,7 +136,7 @@
     <div class="brand">
       <div class="brand-mark">&#9678;</div>
       <div>
-        <h1><span class="accent">QUANTUM</span> MAGIC BOX <span style="color:var(--amber)">v1.4.1</span></h1>
+        <h1><span class="accent">QUANTUM</span> MAGIC BOX <span style="color:var(--amber)">v1.4.2</span></h1>
         <div class="sub">SUPERPOSITION STOCK SIMULATION</div>
       </div>
     </div>
@@ -152,7 +152,7 @@
     <section class="col">
       <div class="panel" style="flex:1;">
         <div class="panel-head"><span class="title">&#9632; BOX SLOTS</span><span class="meta" id="slot-count">0/6</span></div>
-        <div id="sell-urgent-zone"></div>
+        <div id="sell-banner-zone"></div>
         <div class="boxes" id="box-list"></div>
       </div>
     </section>
@@ -188,7 +188,7 @@
           <div class="dept-row hold">
             <div class="dept-name" style="color:var(--gray)">&#9711; HOLD (CARRY)</div>
             <div class="dept-count" id="hold-count" style="color:var(--gray)">0</div>
-            <div class="dept-detail">30% decoherence next round</div>
+            <div class="dept-detail">30% decoherence after BET this round</div>
           </div>
           <div class="dept-row locked"><div class="dept-name" style="color:var(--gray)">&#128274; COM</div><div class="locked-label">locked v2.0</div></div>
           <div class="dept-row locked"><div class="dept-name" style="color:var(--gray)">&#128274; SENS</div><div class="locked-label">locked v2.0</div></div>
@@ -250,7 +250,7 @@
 
 const G = {
   round: 1, maxRounds: 10, capital: 50000,
-  boxes: [], deployed: false, measured: false,
+  boxes: [], deployed: false, measured: false, betConfirmed: false,
   finCount: 0, holdCount: 0,
   marketPrice: [],
   trueFinalPrice: null,
@@ -258,7 +258,8 @@ const G = {
   answerMarker: null,
   hits: 0, misses: 0, deco: 0,
   mPrice: 500, mTrend: 0, mVol: 25, mVolCluster: 25,
-  sellWindowOpen: false
+  // ★ sellAvailable = true 表示 BET之后~NEXT ROUND之前 可以卖
+  sellAvailable: false
 };
 
 const canvas = document.getElementById('chart'), ctx = canvas.getContext('2d');
@@ -305,14 +306,13 @@ function genBox(){
 }
 function addBoxes(count){
   count = count || 2;
-  // ★ 只统计未RESOLVED的盒子（CLASSICAL也占仓位）
   const active = G.boxes.filter(b=>b.state!=='RESOLVED');
   let added = 0;
   while(active.length + added < 6 && added < count){ G.boxes.push(genBox()); added++; }
   renderSlots();
 }
 
-// ============ ★ 盈利倍率 ============
+// ============ 盈利倍率 ============
 function calcMultiplier(){
   const lb = parseFloat(document.getElementById('inp-lb').value) || 0;
   const hb = parseFloat(document.getElementById('inp-hb').value) || 0;
@@ -344,14 +344,14 @@ function updateMultiplierDisplay(){
 
 // ============ RENDER ============
 function renderSlots(){
-  // ★ active = 所有非RESOLVED（包括CLASSICAL，它们继续占仓位）
   const host=document.getElementById('box-list'), active=G.boxes.filter(b=>b.state!=='RESOLVED');
   document.getElementById('slot-count').textContent=`${active.length}/6`;
 
+  // ★ SELL banner：只要 sellAvailable=true 且有 CLASSICAL 就显示
   const classicalBoxes = G.boxes.filter(b=>b.state==='CLASSICAL');
-  const zone = document.getElementById('sell-urgent-zone');
-  if(classicalBoxes.length > 0 && G.sellWindowOpen){
-    zone.innerHTML = `<div class="sell-urgent">⚠ ${classicalBoxes.length} CLASSICAL box(es) — SELL NOW for +$2,600 each before next round!</div>`;
+  const zone = document.getElementById('sell-banner-zone');
+  if(classicalBoxes.length > 0 && G.sellAvailable){
+    zone.innerHTML = `<div class="sell-banner">⚠ ${classicalBoxes.length} CLASSICAL box(es) — SELL NOW for +$2,600 each before NEXT ROUND!</div>`;
   } else {
     zone.innerHTML = '';
   }
@@ -361,14 +361,13 @@ function renderSlots(){
     const b=active[i];
     if(!b){html+=`<div class="empty-slot">— empty —</div>`;continue;}
     if(b.state==='CLASSICAL'){
-      const sellDisabled = G.sellWindowOpen ? '' : 'disabled';
-      const sellDisplay = G.sellWindowOpen ? 'flash' : '';
+      // ★ SELL 按钮：sellAvailable 时可用，无数量限制
+      const sellDisabled = G.sellAvailable ? '' : 'disabled';
+      const sellDisplay = G.sellAvailable ? 'flash' : '';
       html+=`<div class="box-card classical"><div class="row1"><span class="box-id">${b.id}</span><span class="state-badge st-cla">CLASSICAL</span></div><button class="sell-btn ${sellDisplay}" ${sellDisabled} onclick="sellBox('${b.id}')">SELL +$2,600</button></div>`;
-    } else if(b.state==='MEASURED'){
-      html+=`<div class="box-card measured"><div class="row1"><span class="box-id">${b.id}</span><span class="state-badge st-mea">MEASURED</span></div><div style="font-size:8px;color:var(--green);margin-top:3px;">⚡ Will become CLASSICAL — sell next round</div></div>`;
-    } else {
+    } else if(b.state==='SUPERPOSED'){
       const dis=G.deployed?'disabled':'';
-      const warn=b.dept==='HOLD'?`<div class="deco-warn">⚠ 30% decoherence next round</div>`:'';
+      const warn=b.dept==='HOLD'?`<div class="deco-warn">⚠ 30% decoherence after BET this round</div>`:'';
       const carryTag = b._carried ? '<span style="font-size:8px;color:var(--cyan);"> ↩ CARRIED</span>' : '';
       html+=`<div class="box-card superposition"><div class="row1"><span class="box-id">${b.id}${carryTag}</span><span class="state-badge st-sup">SUPERPOSED</span></div>
         <select class="dept-select" ${dis} onchange="setDept('${b.id}',this.value)">
@@ -384,9 +383,15 @@ window.setDept=function(id,dept){
   const b=G.boxes.find(x=>x.id===id);
   if(b && !G.deployed){b.dept=dept; log('BOX',`${id}→${dept}`,'t-cyan'); updateFin(); renderSlots();}
 };
+
+// ★ SELL：无数量限制，只检查 sellAvailable
 window.sellBox=function(id){
   const b=G.boxes.find(x=>x.id===id);
-  if(b && b.state==='CLASSICAL' && G.sellWindowOpen){G.capital+=2600;b.state='RESOLVED';log('SELL',`${id}+$2,600`,'t-green');updateCap();renderSlots();}
+  if(b && b.state==='CLASSICAL' && G.sellAvailable){
+    G.capital+=2600; b.state='RESOLVED';
+    log('SELL',`${id} +$2,600`,'t-green');
+    updateCap(); renderSlots();
+  }
 };
 
 function updateFin(){
@@ -448,9 +453,10 @@ document.getElementById('btn-measure').onclick=()=>{
     document.getElementById('range-hint').textContent=`🟢 Measure range [${lo},${hi}] · ${G.finCount} FIN · adjust LB/HB freely`;
     log('MEASURE',`Range [${lo},${hi}] · true ~${Math.round(trueP)}`,'t-green');
   }
-  finBoxes.forEach(b=>{b.state='MEASURED';});
+  // ★ MEASURE 时立刻 SUPERPOSED(FIN) → CLASSICAL
+  finBoxes.forEach(b=>{b.state='CLASSICAL'; b.dept=null;});
   document.getElementById('btn-measure').disabled=true;
-  document.getElementById('btn-next').disabled=false;
+  // ★ MEASURE 后不自动开 sell 窗口，等 BET 之后才开
   updateMultiplierDisplay(); drawChart(); renderSlots();
 };
 
@@ -470,27 +476,32 @@ document.getElementById('btn-confirm').onclick=()=>{
     log('BET',`HIT +$${fmt(profit)} (${mult.toFixed(4)}×) · true ${Math.round(finalP)} in [${lb},${hb}]`,'t-green');
   } else { G.capital -= stake; G.misses++; log('BET',`MISS -$${fmt(stake)} · true ${Math.round(finalP)} not in [${lb},${hb}]`,'t-red'); }
   G.answerMarker={value:finalP, born:Date.now(), shown:true};
-  G.boxes.forEach(b=>{if(b.state==='MEASURED'){b.state='CLASSICAL'; b.dept=null;}});
-  G.sellWindowOpen = true;
-  updateCap(); document.getElementById('btn-confirm').disabled=true;
-  updateMultiplierDisplay(); renderSlots(); drawChart();
-};
+  G.betConfirmed = true;
 
-// ============ ★ NEXT ROUND（核心改动） ============
-document.getElementById('btn-next').onclick=()=>{
-  G.sellWindowOpen = false; // 关闭sell窗口
+  // ★ BET 之后：开启 SELL 窗口（所有 CLASSICAL 可卖）
+  G.sellAvailable = true;
 
-  // ★ 不清理CLASSICAL！它们继续占仓位直到卖出
-  // 只标记SUPERPOSED为carried
-  G.boxes.forEach(b=>{ if(b.state==='SUPERPOSED') b._carried = true; });
-
-  // 30%退相干（HOLD的SUPERPOSED）
+  // ★ HOLD 退相干：BET 之后触发 30% SUPERPOSED(HOLD) → CLASSICAL
   G.boxes.forEach(b=>{
     if(b.dept==='HOLD'&&b.state==='SUPERPOSED'&&Math.random()<0.30){
       b.state='CLASSICAL'; b.dept=null; b._carried=false; G.deco++;
-      log('DECO',`${b.id}→CLASSICAL (30% decohered!)`,'t-amber');
+      log('DECO',`${b.id} → CLASSICAL (30% decohered after BET!)`,'t-amber');
     }
   });
+
+  document.getElementById('btn-confirm').disabled=true;
+  document.getElementById('btn-next').disabled=false;
+  updateCap(); updateMultiplierDisplay(); renderSlots(); drawChart();
+};
+
+// ============ NEXT ROUND ============
+document.getElementById('btn-next').onclick=()=>{
+  // ★ 关闭 sell 窗口（过了这村没这店）
+  G.sellAvailable = false;
+  G.betConfirmed = false;
+
+  // 标记 SUPERPOSED 为 carried
+  G.boxes.forEach(b=>{ if(b.state==='SUPERPOSED') b._carried = true; });
 
   G.round++;
   if(G.round>G.maxRounds){endGame();return;}
@@ -506,7 +517,7 @@ document.getElementById('btn-next').onclick=()=>{
   document.getElementById('multiplier-display').textContent='MULTIPLIER: —';
   document.getElementById('tm-round').textContent=`ROUND ${G.round}/${G.maxRounds}`;
 
-  // ★ 只有仓位没满才补新盒子（CLASSICAL也算占仓位）
+  // 只有仓位没满才补新盒子（CLASSICAL 也算占仓位，直到 SELL 释放）
   const activeCount = G.boxes.filter(b=>b.state!=='RESOLVED').length;
   log('SYS',`— Round ${G.round} — ${activeCount}/6 slots occupied`,'t-cyan');
   setStatus(`ROUND ${G.round}/10 · DEPLOY`);
