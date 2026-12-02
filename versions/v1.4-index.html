@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Quantum Magic Box v1.4.0</title>
+<title>Quantum Magic Box v1.4.1</title>
 <style>
   :root {
     --bg: #0a0e1a; --bg-panel: #0d1322; --bg-card: #10182b; --bg-inset: #070b14;
@@ -136,7 +136,7 @@
     <div class="brand">
       <div class="brand-mark">&#9678;</div>
       <div>
-        <h1><span class="accent">QUANTUM</span> MAGIC BOX <span style="color:var(--amber)">v1.4.0</span></h1>
+        <h1><span class="accent">QUANTUM</span> MAGIC BOX <span style="color:var(--amber)">v1.4.1</span></h1>
         <div class="sub">SUPERPOSITION STOCK SIMULATION</div>
       </div>
     </div>
@@ -258,7 +258,7 @@ const G = {
   answerMarker: null,
   hits: 0, misses: 0, deco: 0,
   mPrice: 500, mTrend: 0, mVol: 25, mVolCluster: 25,
-  sellWindowOpen: false  // ★ SELL只在BET后~下一轮前可用
+  sellWindowOpen: false
 };
 
 const canvas = document.getElementById('chart'), ctx = canvas.getContext('2d');
@@ -305,40 +305,31 @@ function genBox(){
 }
 function addBoxes(count){
   count = count || 2;
-  const active = G.boxes.filter(b=>!['RESOLVED','MEASURED','CLASSICAL'].includes(b.state));
+  // ★ 只统计未RESOLVED的盒子（CLASSICAL也占仓位）
+  const active = G.boxes.filter(b=>b.state!=='RESOLVED');
   let added = 0;
   while(active.length + added < 6 && added < count){ G.boxes.push(genBox()); added++; }
   renderSlots();
 }
 
-// ============ ★ 盈利倍率（纯基于LB/HB宽度，线性等比例） ============
+// ============ ★ 盈利倍率 ============
 function calcMultiplier(){
   const lb = parseFloat(document.getElementById('inp-lb').value) || 0;
   const hb = parseFloat(document.getElementById('inp-hb').value) || 0;
   const betWidth = hb - lb;
   if(betWidth <= 0) return 0;
-
-  const W1 = 500;  // 1盒: ±250 → 宽度500 → 0.001×
-  const W2 = 160;  // 2盒: ±80  → 宽度160 → 0.01×
-  const W3 = 60;   // 3盒: ±30  → 宽度60  → 0.1×
-
-  if(betWidth > W1) return 0;            // >1盒宽度 → 0
-  if(betWidth <= W3) return 0.1;          // ≤3盒宽度 → 封顶0.1
-  if(betWidth <= W2) {                    // W3~W2: 0.1→0.01 线性
-    return 0.1 - (betWidth - W3) / (W2 - W3) * (0.1 - 0.01);
-  }
-  return 0.01 - (betWidth - W2) / (W1 - W2) * (0.01 - 0.001); // W2~W1: 0.01→0.001 线性
+  const W1 = 500, W2 = 160, W3 = 60;
+  if(betWidth > W1) return 0;
+  if(betWidth <= W3) return 0.1;
+  if(betWidth <= W2) return 0.1 - (betWidth - W3) / (W2 - W3) * (0.1 - 0.01);
+  return 0.01 - (betWidth - W2) / (W1 - W2) * (0.01 - 0.001);
 }
 
 function updateMultiplierDisplay(){
   const lb = parseFloat(document.getElementById('inp-lb').value) || 0;
   const hb = parseFloat(document.getElementById('inp-hb').value) || 0;
   const betWidth = hb - lb;
-
-  if(!G.deployed || betWidth <= 0){
-    document.getElementById('multiplier-display').textContent = 'MULTIPLIER: —';
-    return;
-  }
+  if(!G.deployed || betWidth <= 0){ document.getElementById('multiplier-display').textContent = 'MULTIPLIER: —'; return; }
   const mult = calcMultiplier();
   const stake = parseFloat(document.getElementById('stake-val').textContent.replace(/[$,]/g,'')) || 0;
   const profitIfHit = stake * mult;
@@ -353,10 +344,10 @@ function updateMultiplierDisplay(){
 
 // ============ RENDER ============
 function renderSlots(){
+  // ★ active = 所有非RESOLVED（包括CLASSICAL，它们继续占仓位）
   const host=document.getElementById('box-list'), active=G.boxes.filter(b=>b.state!=='RESOLVED');
   document.getElementById('slot-count').textContent=`${active.length}/6`;
 
-  // ★ 红色提示只在sellWindowOpen时显示
   const classicalBoxes = G.boxes.filter(b=>b.state==='CLASSICAL');
   const zone = document.getElementById('sell-urgent-zone');
   if(classicalBoxes.length > 0 && G.sellWindowOpen){
@@ -370,7 +361,6 @@ function renderSlots(){
     const b=active[i];
     if(!b){html+=`<div class="empty-slot">— empty —</div>`;continue;}
     if(b.state==='CLASSICAL'){
-      // ★ SELL按钮只在sellWindowOpen时显示
       const sellDisabled = G.sellWindowOpen ? '' : 'disabled';
       const sellDisplay = G.sellWindowOpen ? 'flash' : '';
       html+=`<div class="box-card classical"><div class="row1"><span class="box-id">${b.id}</span><span class="state-badge st-cla">CLASSICAL</span></div><button class="sell-btn ${sellDisplay}" ${sellDisabled} onclick="sellBox('${b.id}')">SELL +$2,600</button></div>`;
@@ -428,7 +418,7 @@ document.getElementById('btn-deploy').onclick=()=>{
   updateFin(); renderSlots();
   document.getElementById('btn-deploy').disabled=true;
   document.getElementById('btn-measure').disabled=false;
-  document.getElementById('btn-confirm').disabled=false; // ★ 随时可BET
+  document.getElementById('btn-confirm').disabled=false;
   log('SYS',`Deploy complete — FIN:${G.finCount} HOLD:${G.holdCount} — bet freely`,'t-cyan');
   setStatus('DEPLOYED · MEASURE OR BET');
   updateMultiplierDisplay();
@@ -440,15 +430,11 @@ document.getElementById('btn-measure').onclick=()=>{
   G.trueFinalPrice = G.marketPrice[G.marketPrice.length-1];
   const finBoxes=G.boxes.filter(b=>b.dept==='FIN'&&b.state==='SUPERPOSED');
   G.finCount=finBoxes.length;
-
   if(G.finCount === 0){
     log('MEASURE','No FIN — true price revealed, no range given','t-amber');
     document.getElementById('range-hint').textContent='⚠ No FIN — bet on your own guess';
   } else {
-    const configs = [
-      {hw:999, noise:400}, {hw:250, noise:120}, {hw:80, noise:40},
-      {hw:30, noise:8}, {hw:15, noise:3}, {hw:15, noise:3}, {hw:15, noise:3}
-    ];
+    const configs = [{hw:999,noise:400},{hw:250,noise:120},{hw:80,noise:40},{hw:30,noise:8},{hw:15,noise:3},{hw:15,noise:3},{hw:15,noise:3}];
     const cfg = configs[Math.min(G.finCount, 6)] || configs[6];
     const trueP = G.trueFinalPrice;
     const centerNoise = rand(trueP - cfg.noise, trueP + cfg.noise);
@@ -476,44 +462,35 @@ document.getElementById('btn-confirm').onclick=()=>{
   const finalP = G.measured ? G.trueFinalPrice : G.marketPrice[G.marketPrice.length-1];
   const hit = finalP>=lb && finalP<=hb;
   const mult = calcMultiplier();
-
   if(mult === 0){
-    G.capital -= stake;
-    G.misses++;
+    G.capital -= stake; G.misses++;
     log('BET',`LOSS -$${fmt(stake)} · range too wide (width ${hb-lb} > 500) · profit ignored`,'t-red');
   } else if(hit){
-    const profit = stake * mult;
-    G.capital += profit; G.hits++;
+    const profit = stake * mult; G.capital += profit; G.hits++;
     log('BET',`HIT +$${fmt(profit)} (${mult.toFixed(4)}×) · true ${Math.round(finalP)} in [${lb},${hb}]`,'t-green');
-  } else {
-    G.capital -= stake; G.misses++;
-    log('BET',`MISS -$${fmt(stake)} · true ${Math.round(finalP)} not in [${lb},${hb}]`,'t-red');
-  }
-
+  } else { G.capital -= stake; G.misses++; log('BET',`MISS -$${fmt(stake)} · true ${Math.round(finalP)} not in [${lb},${hb}]`,'t-red'); }
   G.answerMarker={value:finalP, born:Date.now(), shown:true};
-  // ★ BET后MEASURED→CLASSICAL，开启sell窗口
   G.boxes.forEach(b=>{if(b.state==='MEASURED'){b.state='CLASSICAL'; b.dept=null;}});
   G.sellWindowOpen = true;
   updateCap(); document.getElementById('btn-confirm').disabled=true;
   updateMultiplierDisplay(); renderSlots(); drawChart();
 };
 
-// ============ NEXT ROUND ============
+// ============ ★ NEXT ROUND（核心改动） ============
 document.getElementById('btn-next').onclick=()=>{
-  // ★ 关闭sell窗口（红色提示消失，SELL按钮禁用）
-  G.sellWindowOpen = false;
+  G.sellWindowOpen = false; // 关闭sell窗口
 
-  // 清理未卖的CLASSICAL
-  G.boxes = G.boxes.filter(b=>b.state!=='CLASSICAL' && b.state!=='RESOLVED' && b.state!=='MEASURED');
+  // ★ 不清理CLASSICAL！它们继续占仓位直到卖出
+  // 只标记SUPERPOSED为carried
+  G.boxes.forEach(b=>{ if(b.state==='SUPERPOSED') b._carried = true; });
 
-  // 30%退相干
+  // 30%退相干（HOLD的SUPERPOSED）
   G.boxes.forEach(b=>{
     if(b.dept==='HOLD'&&b.state==='SUPERPOSED'&&Math.random()<0.30){
-      G.deco++; log('DECO',`${b.id} decohered!`,'t-amber');
+      b.state='CLASSICAL'; b.dept=null; b._carried=false; G.deco++;
+      log('DECO',`${b.id}→CLASSICAL (30% decohered!)`,'t-amber');
     }
   });
-  G.boxes.forEach(b=>{ if(b.state==='SUPERPOSED') b._carried = true; });
-  G.boxes = G.boxes.filter(b=>b.state!=='RESOLVED');
 
   G.round++;
   if(G.round>G.maxRounds){endGame();return;}
@@ -529,13 +506,12 @@ document.getElementById('btn-next').onclick=()=>{
   document.getElementById('multiplier-display').textContent='MULTIPLIER: —';
   document.getElementById('tm-round').textContent=`ROUND ${G.round}/${G.maxRounds}`;
 
-  const activeCount = G.boxes.filter(b=>!['RESOLVED'].includes(b.state)).length;
-  log('SYS',`— Round ${G.round} — ${activeCount} active`,'t-cyan');
+  // ★ 只有仓位没满才补新盒子（CLASSICAL也算占仓位）
+  const activeCount = G.boxes.filter(b=>b.state!=='RESOLVED').length;
+  log('SYS',`— Round ${G.round} — ${activeCount}/6 slots occupied`,'t-cyan');
   setStatus(`ROUND ${G.round}/10 · DEPLOY`);
-
-  const currentActive = G.boxes.filter(b=>['SUPERPOSED','CLASSICAL'].includes(b.state)).length;
-  if(currentActive < 6) addBoxes(2); else { log('SYS','Slots full','t-dim'); renderSlots(); }
-  drawChart();
+  if(activeCount < 6) addBoxes(2); else { log('SYS','Slots full (classical unsold) — no new boxes','t-amber'); }
+  drawChart(); renderSlots();
 };
 
 function endGame(){
@@ -587,7 +563,6 @@ function drawChart(){
 let lastTick=0;
 function mainLoop(ts){ if(ts-lastTick>50){marketTickLoop();lastTick=ts;} drawChart(); requestAnimationFrame(mainLoop); }
 
-// ============ INPUT SYNC ============
 const inpLb=document.getElementById('inp-lb'), slLb=document.getElementById('sl-lb');
 const inpHb=document.getElementById('inp-hb'), slHb=document.getElementById('sl-hb');
 inpLb.addEventListener('input',()=>{slLb.value=inpLb.value;drawChart();updateMultiplierDisplay();});
@@ -600,7 +575,6 @@ slStake.addEventListener('input',()=>{stakeVal.textContent='$'+fmt(slStake.value
 function updateCap(){document.getElementById('tm-cap').textContent='$'+fmt(G.capital);}
 function setStatus(msg){document.getElementById('status-left').textContent='● '+msg;}
 
-// ============ INIT ============
 initMarket(); addBoxes(2); updateCap();
 log('SYS','Round 1 — deploy boxes','t-cyan'); setStatus('ROUND 1/10 · DEPLOY');
 requestAnimationFrame(mainLoop);
